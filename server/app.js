@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { env } from "./config/env.js";
+import userRoutes from "./routes/userRoutes.js";
 
 const app = express();
 
@@ -17,6 +18,8 @@ app.get("/", (req, res) => {
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "OK" });
 });
+
+app.use("/api/users", userRoutes);
 
 // 404 handler: no route matched.
 app.use((req, res) => {

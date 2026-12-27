@@ -43,3 +43,18 @@ export async function requireAuth(req, res, next) {
   req.user = user;
   next();
 }
+
+// Use after requireAuth. Example: requireRole("ADMIN", "OPERATOR")
+export function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return sendError(res, 403, "Access denied");
+    }
+    next();
+  };
+}
+
+// Checks that a record belongs to the logged-in user.
+export function isOwner(ownerId, user) {
+  return String(ownerId) === user.id;
+}
