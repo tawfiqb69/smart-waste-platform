@@ -6,10 +6,22 @@ export const env = {
   CLIENT_URL: process.env.CLIENT_URL || "http://localhost:3000",
   MONGODB_URI: process.env.MONGODB_URI,
   DB_NAME: process.env.DB_NAME || "smart_waste",
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
 };
 
 // Stop early if a required variable is missing.
-if (!env.MONGODB_URI) {
-  console.error("Missing required env variable: MONGODB_URI");
-  process.exit(1);
+const required = [
+  "MONGODB_URI",
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
+];
+
+for (const name of required) {
+  if (!env[name]) {
+    console.error(`Missing required env variable: ${name}`);
+    process.exit(1);
+  }
 }
