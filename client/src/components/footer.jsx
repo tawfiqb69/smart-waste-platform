@@ -11,7 +11,21 @@ const SOCIAL_LINKS = [
 
 const linkClass = "text-sm text-muted-foreground hover:text-foreground";
 
-export default function Footer() {
+// Refreshes the list at most once a minute. An error just shows no names.
+async function getCategories() {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories`, {
+      next: { revalidate: 60 },
+    });
+    const result = await response.json();
+    return result.success ? result.data.slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function Footer() {
+  const categories = await getCategories();
   return (
     <footer className="border-t bg-muted/40">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -33,6 +47,11 @@ export default function Footer() {
 
         <div className="flex flex-col items-start gap-2">
           <h2 className="font-semibold">Waste categories</h2>
+          {categories.map((category) => (
+            <Link key={category._id} href="/waste-categories" className={linkClass}>
+              {category.name}
+            </Link>
+          ))}
           <Link href="/waste-categories" className={linkClass}>
             All waste categories
           </Link>
