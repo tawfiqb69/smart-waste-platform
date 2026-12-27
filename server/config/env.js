@@ -4,4 +4,12 @@ import "dotenv/config";
 export const env = {
   PORT: process.env.PORT || 5000,
   CLIENT_URL: process.env.CLIENT_URL || "http://localhost:3000",
+  MONGODB_URI: process.env.MONGODB_URI,
+  DB_NAME: process.env.DB_NAME || "smart_waste",
 };
+
+// Stop early if a required variable is missing.
+if (!env.MONGODB_URI) {
+  console.error("Missing required env variable: MONGODB_URI");
+  process.exit(1);
+}
