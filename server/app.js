@@ -3,6 +3,7 @@ import cors from "cors";
 import { env } from "./config/env.js";
 import userRoutes from "./routes/userRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
+import categoryRoutes from "./routes/categoryRoutes.js";
 const app = express();
 
 // Allow our frontend to call this server.
@@ -21,7 +22,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/users", userRoutes);
 app.use("/api/uploads", uploadRoutes);
-
+app.use("/api/categories", categoryRoutes);
 // 404 handler: no route matched.
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });
