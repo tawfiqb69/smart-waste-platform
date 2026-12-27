@@ -29,7 +29,7 @@ function GoogleButtonContent() {
       // On success the browser leaves this page and goes to Google.
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "/after-login",
         errorCallbackURL: "/login",
       });
       if (error) {
