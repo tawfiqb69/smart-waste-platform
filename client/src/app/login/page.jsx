@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import FormField from "@/components/form-field";
+import GoogleButton from "@/components/google-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
@@ -63,6 +64,8 @@ export default function LoginPage() {
               {isSubmitting ? "Logging in..." : "Log in"}
             </Button>
           </form>
+
+          <GoogleButton />
 
           <p className="mt-4 text-sm">
             New here?{" "}
