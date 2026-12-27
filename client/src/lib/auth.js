@@ -1,0 +1,62 @@
+import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { MongoClient } from "mongodb";
+import { registerSchema } from "@/lib/validations";
+
+// Reuse one connection, so reloading in development does not open many.
+const client = globalThis.mongoClient || new MongoClient(process.env.MONGODB_URI);
+globalThis.mongoClient = client;
+
+const db = client.db(process.env.DB_NAME);
+
+export const auth = betterAuth({
+  database: mongodbAdapter(db, { client }),
+
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+  },
+
+  user: {
+    additionalFields: {
+      // input: false means the user can never send or change this value.
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "CUSTOMER",
+        input: false,
+      },
+      isActive: {
+        type: "boolean",
+        required: false,
+        defaultValue: true,
+        input: false,
+      },
+      // Not required here, because Google users have no phone at first.
+      phone: {
+        type: "string",
+        required: false,
+      },
+    },
+  },
+
+  hooks: {
+    // The real validation. Someone can skip the form and call the API directly.
+    before: createAuthMiddleware(async (ctx) => {
+      let result;
+
+      if (ctx.path === "/sign-up/email") {
+        result = registerSchema.safeParse(ctx.body);
+      } else if (ctx.path === "/update-user" && ctx.body?.phone !== undefined) {
+        result = registerSchema.pick({ phone: true }).safeParse(ctx.body);
+      }
+
+      if (result && !result.success) {
+        throw new APIError("BAD_REQUEST", {
+          message: result.error.issues[0].message,
+        });
+      }
+    }),
+  },
+});
