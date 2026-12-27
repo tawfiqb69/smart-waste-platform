@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { jwt } from "better-auth/plugins";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { registerSchema } from "@/lib/validations";
@@ -12,6 +13,15 @@ const db = client.db(process.env.DB_NAME);
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, { client }),
+
+  plugins: [
+    jwt({
+      jwt: {
+        // Put only the user id in the token. Express reads the rest from the database.
+        definePayload: ({ user }) => ({ id: user.id }),
+      },
+    }),
+  ],
 
   socialProviders: {
     google: {

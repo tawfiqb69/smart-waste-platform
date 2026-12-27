@@ -1,11 +1,17 @@
+import { authClient } from "@/lib/auth-client";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 // Use this function for every call to our Express server.
 export async function apiFetch(path, options = {}) {
+  // Gives a token when logged in, and nothing when logged out.
+  const { data } = await authClient.token();
+
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(data?.token && { Authorization: `Bearer ${data.token}` }),
       ...options.headers,
     },
   });

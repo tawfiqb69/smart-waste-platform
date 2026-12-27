@@ -12,6 +12,16 @@ export default function HomePage() {
   const [message, setMessage] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { data: session, isPending } = authClient.useSession();
+  const [apiUser, setApiUser] = useState("Checking token...");
+  const userId = session?.user.id;
+
+  useEffect(() => {
+    if (!userId) return;
+
+    apiFetch("/api/users/me")
+      .then((result) => setApiUser(`Express verified: ${result.data.email}`))
+      .catch((error) => setApiUser(`Express said: ${error.message}`));
+  }, [userId]);
 
   useEffect(() => {
     apiFetch("/api/health")
@@ -44,6 +54,7 @@ export default function HomePage() {
           <p>
             Logged in as {session.user.name} ({session.user.role})
           </p>
+          <p>{apiUser}</p>
           <Button onClick={handleLogout} disabled={isLoggingOut}>
             {isLoggingOut ? "Logging out..." : "Log out"}
           </Button>
