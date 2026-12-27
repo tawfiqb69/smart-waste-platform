@@ -41,7 +41,7 @@ export default function RegisterPage() {
         return;
       }
       setIsDone(true);
-      setTimeout(() => router.push("/"), 1000);
+      setTimeout(() => router.push("/after-login"), 1000);
     } catch {
       setMessage("Something went wrong. Please try again.");
     }
