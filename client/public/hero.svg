@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+  <rect width="600" height="450" rx="24" fill="#ecfdf5"/>
+  <circle cx="480" cy="90" r="40" fill="#fde68a"/>
+  <rect y="360" width="600" height="20" fill="#a7f3d0"/>
+
+  <!-- Truck -->
+  <rect x="60" y="190" width="240" height="140" rx="12" fill="#059669"/>
+  <path d="M300 230h70l50 55v45H300z" fill="#10b981"/>
+  <path d="M318 245h45l30 35h-75z" fill="#e0f2fe"/>
+  <circle cx="130" cy="335" r="32" fill="#1f2937"/>
+  <circle cx="130" cy="335" r="12" fill="#d1d5db"/>
+  <circle cx="355" cy="335" r="32" fill="#1f2937"/>
+  <circle cx="355" cy="335" r="12" fill="#d1d5db"/>
+
+  <!-- Recycle sign on the truck -->
+  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round">
+    <path d="M150 260a32 32 0 0 1 55-20"/>
+    <path d="M210 260a32 32 0 0 1-55 24"/>
+  </g>
+  <path d="M212 226v24h-24z" fill="#ffffff"/>
+  <path d="M148 296v-24h24z" fill="#ffffff"/>
+
+  <!-- Bins -->
+  <g>
+    <rect x="445" y="270" width="40" height="90" rx="6" fill="#3b82f6"/>
+    <rect x="440" y="260" width="50" height="12" rx="4" fill="#1d4ed8"/>
+    <rect x="500" y="270" width="40" height="90" rx="6" fill="#f59e0b"/>
+    <rect x="495" y="260" width="50" height="12" rx="4" fill="#b45309"/>
+  </g>
+</svg>
