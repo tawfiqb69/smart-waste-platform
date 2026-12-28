@@ -7,6 +7,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import areaRoutes from "./routes/areaRoutes.js";
 import operatorRoutes from "./routes/operatorRoutes.js";
 import centerRoutes from "./routes/centerRoutes.js";
+import requestRoutes from "./routes/requestRoutes.js";
 
 
 const app = express();
@@ -31,6 +32,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/areas", areaRoutes);
 app.use("/api/operators", operatorRoutes);
 app.use("/api/recycling-centers", centerRoutes);
+app.use("/api/requests", requestRoutes);
 
 
 // 404 handler: no route matched.
