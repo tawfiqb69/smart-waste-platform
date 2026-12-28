@@ -6,6 +6,7 @@ import Area from "../models/Area.js";
 import Category from "../models/Category.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import { requestSchema } from "../utils/requestSchema.js";
+import { notifyAdmins } from "../utils/notify.js";
 
 const router = Router();
 const customerOnly = [requireAuth, requireRole("CUSTOMER")];
@@ -110,6 +111,12 @@ router.post("/", customerOnly, async (req, res) => {
     status: "REQUESTED",
     paymentStatus: "UNPAID",
     statusHistory: [{ status: "REQUESTED", by: req.user._id }],
+  });
+
+  await notifyAdmins({
+    type: "NEW_REQUEST",
+    message: `New pickup request ${request.requestNumber}`,
+    requestId: request._id,
   });
 
   res.status(201).json({ success: true, data: request });
