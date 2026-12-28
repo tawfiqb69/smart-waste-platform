@@ -16,6 +16,7 @@ import {
   User,
   Users,
 } from "lucide-react";
+import NotificationBell from "@/components/notification-bell";
 
 // The first link of each list is the overview page.
 const SIDEBAR_LINKS = {
@@ -88,7 +89,12 @@ export default function DashboardShell({ role, children }) {
         </nav>
       </aside>
 
-      <div className="min-w-0 flex-1 p-4 md:p-6">{children}</div>
+        <div className="min-w-0 flex-1 p-4 md:p-6">
+        <div className="mb-2 flex justify-end">
+          <NotificationBell role={role} />
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
