@@ -7,8 +7,11 @@ import Category from "../models/Category.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import { requestSchema } from "../utils/requestSchema.js";
 import { notifyAdmins } from "../utils/notify.js";
+import requestAdminRoutes from "./requestAdminRoutes.js";
 
 const router = Router();
+// Must stay above "/:id", so "/operators" is not read as an id.
+router.use(requestAdminRoutes);
 const customerOnly = [requireAuth, requireRole("CUSTOMER")];
 const customerOrAdmin = [requireAuth, requireRole("CUSTOMER", "ADMIN")];
 const PAGE_SIZE = 8;
