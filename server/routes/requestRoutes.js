@@ -10,9 +10,11 @@ import { notifyAdmins } from "../utils/notify.js";
 
 const router = Router();
 const customerOnly = [requireAuth, requireRole("CUSTOMER")];
+const customerOrAdmin = [requireAuth, requireRole("CUSTOMER", "ADMIN")];
 const PAGE_SIZE = 8;
 const CANCELLABLE = ["REQUESTED", "APPROVED", "SCHEDULED"];
 const STATUSES = CollectionRequest.schema.path("status").enumValues;
+const PAYMENT_STATUSES = CollectionRequest.schema.path("paymentStatus").enumValues;
 
 function sendError(res, status, message) {
   res.status(status).json({ success: false, message });
@@ -26,41 +28,60 @@ function makeRequestNumber() {
   return `WC-${date}-${randomBytes(3).toString("hex").toUpperCase()}`;
 }
 
-// Customer: own requests with search, status filter, date sort and pages.
-router.get("/", customerOnly, async (req, res) => {
-  const search = String(req.query.search || "").trim().slice(0, 30);
-  const filter = { customerId: req.user._id };
+// Admin: all requests. Customer: only their own.
+router.get("/", customerOrAdmin, async (req, res) => {
+  const isAdmin = req.user.role === "ADMIN";
+  const search = String(req.query.search || "").trim().slice(0, 50);
+  const filter = isAdmin ? {} : { customerId: req.user._id };
 
   if (search) {
     // Escape special characters, so the search is treated as plain text.
-    filter.requestNumber = {
+    const pattern = {
       $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
       $options: "i",
     };
+
+    if (isAdmin) {
+      // Admin can search by request number or customer name.
+      const customers = await mongoose.model("User").find({ name: pattern }).select("_id");
+      filter.$or = [
+        { requestNumber: pattern },
+        { customerId: { $in: customers.map((customer) => customer._id) } },
+      ];
+    } else {
+      filter.requestNumber = pattern;
+    }
   }
   if (STATUSES.includes(req.query.status)) filter.status = req.query.status;
+  if (PAYMENT_STATUSES.includes(req.query.paymentStatus)) {
+    filter.paymentStatus = req.query.paymentStatus;
+  }
 
   const total = await CollectionRequest.countDocuments(filter);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, parseInt(req.query.page, 10) || 1), totalPages);
 
-  const requests = await CollectionRequest.find(filter)
+  const query = CollectionRequest.find(filter)
     .sort({ createdAt: req.query.sort === "oldest" ? 1 : -1 })
     .skip((page - 1) * PAGE_SIZE)
     .limit(PAGE_SIZE)
-    .select("requestNumber status paymentStatus estimatedFee finalFee createdAt items.categoryName");
+    .select("requestNumber customerId status paymentStatus estimatedFee finalFee createdAt items.categoryName");
 
+  if (isAdmin) query.populate("customerId", "name");
+
+  const requests = await query;
   res.json({ success: true, data: requests, meta: { page, totalPages, total } });
 });
 
-// Customer: one of their own requests.
-router.get("/:id", customerOnly, async (req, res) => {
+// Admin: any request. Customer: only their own.
+router.get("/:id", customerOrAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return sendError(res, 404, "Request not found");
 
-  const request = await CollectionRequest.findOne({
-    _id: req.params.id,
-    customerId: req.user._id,
-  })
+  const filter = { _id: req.params.id };
+  if (req.user.role !== "ADMIN") filter.customerId = req.user._id;
+
+  const request = await CollectionRequest.findOne(filter)
+    .populate("customerId", "name email phone")
     .populate("areaId", "name city")
     .populate("operatorId", "name phone")
     .populate("items.recyclingCenterId", "name");
