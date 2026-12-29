@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
+import AdminRequestActions from "@/components/admin-request-actions";
 
 function Info({ label, children }) {
   return (
@@ -16,6 +17,7 @@ function Info({ label, children }) {
 
 export default function AdminRequestDetails({ requestId }) {
   const [result, setResult] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -31,7 +33,7 @@ export default function AdminRequestDetails({ requestId }) {
     return () => {
       ignore = true;
     };
-  }, [requestId]);
+   }, [requestId, reloadCount]);
 
   if (!result) return <div className="h-48 animate-pulse rounded-md bg-muted" />;
   if (result.error) {
@@ -114,6 +116,8 @@ export default function AdminRequestDetails({ requestId }) {
           </div>
         ))}
       </section>
+
+      <AdminRequestActions request={request} onChanged={() => setReloadCount((count) => count + 1)} />
 
       <section className="space-y-1">
         <h3 className="font-semibold">History</h3>

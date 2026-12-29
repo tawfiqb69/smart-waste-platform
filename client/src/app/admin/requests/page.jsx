@@ -48,7 +48,7 @@ function RequestList() {
     return () => {
       ignore = true;
     };
-  }, [url]);
+  }, [url, openId]);
 
   function updateQuery(changes) {
     setQuery({ ...query, page: 1, ...changes });
