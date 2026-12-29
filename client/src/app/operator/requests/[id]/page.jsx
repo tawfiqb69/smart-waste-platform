@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
+import ScheduleForm from "@/components/schedule-form";
 
 function Info({ label, children }) {
   return (
@@ -76,6 +77,22 @@ export default function OperatorRequestDetailsPage() {
         </Info>
         <Info label="Customer instructions">{request.instructions || "None"}</Info>
       </dl>
+
+      <ScheduleForm
+        key={request._id}
+        request={request}
+        onSaved={(updated) =>
+          setResult({
+            id,
+            request: {
+              ...request,
+              status: updated.status,
+              scheduledDate: updated.scheduledDate,
+              scheduledSlot: updated.scheduledSlot,
+            },
+          })
+        }
+      />
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Waste to collect</h2>
