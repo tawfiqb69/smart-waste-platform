@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
 import ScheduleForm from "@/components/schedule-form";
+import CollectionForm from "@/components/collection-form";
 
 function Info({ label, children }) {
   return (
@@ -90,6 +91,18 @@ export default function OperatorRequestDetailsPage() {
               scheduledDate: updated.scheduledDate,
               scheduledSlot: updated.scheduledSlot,
             },
+          })
+        }
+      />
+
+      <CollectionForm
+        key={`collect-${request._id}`}
+        request={request}
+        onSaved={(updated) =>
+          setResult({
+            id,
+            // Keep the customer and area details already on the page.
+            request: { ...updated, customerId: request.customerId, areaId: request.areaId },
           })
         }
       />

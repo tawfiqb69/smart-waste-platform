@@ -44,6 +44,14 @@ export default function RequestDetailsPage() {
   const [reloadCount, setReloadCount] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
+
+  // Re-enable the button if the user comes back from Stripe with "Back".
+  useEffect(() => {
+    const reset = () => setIsPaying(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -61,6 +69,21 @@ export default function RequestDetailsPage() {
       ignore = true;
     };
   }, [id, reloadCount]);
+
+  async function handlePay() {
+    setIsPaying(true);
+    setMessage("");
+    try {
+      const response = await apiFetch("/api/payments/checkout", {
+        method: "POST",
+        body: JSON.stringify({ requestId: id }),
+      });
+      window.location.assign(response.data.url); // go to Stripe
+    } catch (error) {
+      setMessage(error.message);
+      setIsPaying(false);
+    }
+  }
 
   async function handleCancel() {
     setIsCancelling(true);
@@ -91,6 +114,11 @@ export default function RequestDetailsPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold break-all">{request.requestNumber}</h1>
+        {request.status === "AWAITING_PAYMENT" && request.paymentStatus !== "PAID" && (
+          <Button onClick={handlePay} disabled={isPaying}>
+            {isPaying ? "Opening payment..." : `Pay Now ${formatMoney(request.finalFee)}`}
+          </Button>
+        )}
         {CANCELLABLE.includes(request.status) && (
           <Button variant="outline" onClick={() => setConfirming(true)}>
             Cancel request
