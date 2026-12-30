@@ -72,7 +72,7 @@ router.post("/checkout", requireAuth, requireRole("CUSTOMER"), async (req, res) 
         cancel_url: `${env.CLIENT_URL}/payment/cancel?request_id=${request.id}`,
       },
       // Two fast clicks get the same session instead of two sessions.
-      { idempotencyKey: `checkout-${request.id}-${attempt}` },
+      { idempotencyKey: `checkout-v2-${request.id}-${attempt}` },
     );
   } catch (error) {
     if (error.code === "amount_too_small") {
