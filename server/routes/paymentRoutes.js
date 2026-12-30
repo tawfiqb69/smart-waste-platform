@@ -5,6 +5,7 @@ import { requireAuth, requireRole, isOwner } from "../middleware/auth.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import Payment from "../models/Payment.js";
 import { stripe } from "../utils/stripe.js";
+import { notify } from "../utils/notify.js";
 
 const router = express.Router();
 
@@ -101,6 +102,73 @@ router.post("/checkout", requireAuth, requireRole("CUSTOMER"), async (req, res) 
   );
 
   res.json({ success: true, data: { url: session.url } });
+});
+
+router.post("/verify", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
+  const sessionId = req.body?.sessionId;
+
+  if (typeof sessionId !== "string" || !sessionId.startsWith("cs_") || sessionId.length > 200) {
+    return sendError(res, 400, "Invalid payment session");
+  }
+
+  const payment = await Payment.findOne({ stripeSessionId: sessionId });
+
+  if (!payment || !isOwner(payment.customerId, req.user)) {
+    return sendError(res, 404, "Payment not found");
+  }
+
+  const request = await CollectionRequest.findById(payment.requestId);
+  if (!request) return sendError(res, 404, "Request not found");
+
+  // Ask Stripe. The browser's word is never trusted.
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const data = { requestId: request.id, requestNumber: request.requestNumber };
+
+  if (session.status !== "complete" || session.payment_status !== "paid") {
+    return res.json({ success: true, data: { ...data, paid: false } });
+  }
+
+  // The session must match our own records.
+  const matches =
+    session.metadata?.requestId === request.id &&
+    session.metadata?.customerId === req.user.id &&
+    session.currency === "bdt" &&
+    session.amount_total === Math.round(payment.amount * 100) &&
+    payment.amount === request.finalFee;
+
+  if (!matches) return sendError(res, 400, "Payment details do not match");
+
+  try {
+    // Does nothing if this payment is already PAID.
+    await Payment.updateOne(
+      { _id: payment._id, status: { $ne: "PAID" } },
+      { status: "PAID", transactionId: String(session.payment_intent), paidAt: new Date() },
+    );
+  } catch (error) {
+    // 11000: another PAID payment already exists for this request.
+    if (error.code === 11000) return sendError(res, 409, "This request is already paid");
+    throw error;
+  }
+
+  // Only the first call finds AWAITING_PAYMENT, so we notify only once.
+  const updated = await CollectionRequest.findOneAndUpdate(
+    { _id: request._id, status: "AWAITING_PAYMENT" },
+    {
+      $set: { status: "PAID", paymentStatus: "PAID" },
+      $push: { statusHistory: { status: "PAID", by: req.user._id } },
+    },
+    { returnDocument: "after" },
+  );
+
+  if (updated) {
+    await notify([request.customerId], {
+      type: "PAYMENT_COMPLETED",
+      message: `Payment of ৳${payment.amount} received for ${request.requestNumber}`,
+      requestId: request._id,
+    });
+  }
+
+  res.json({ success: true, data: { ...data, paid: true, amount: payment.amount } });
 });
 
 export default router;
