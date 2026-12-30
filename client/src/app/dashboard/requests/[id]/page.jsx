@@ -57,13 +57,28 @@ export default function RequestDetailsPage() {
   useEffect(() => {
     let ignore = false;
 
-    apiFetch(`/api/requests/${id}`)
-      .then((response) => {
-        if (!ignore) setResult({ request: response.data });
-      })
-      .catch((error) => {
-        if (!ignore) setResult({ error: error.message });
-      });
+    async function load() {
+      let response = await apiFetch(`/api/requests/${id}`);
+
+      // An unfinished payment is checked with Stripe again.
+      if (response.data.paymentStatus === "PENDING") {
+        try {
+          const sync = await apiFetch("/api/payments/sync", {
+            method: "POST",
+            body: JSON.stringify({ requestId: id }),
+          });
+          if (sync.data.changed) response = await apiFetch(`/api/requests/${id}`);
+        } catch {
+          // Temporary problem: show the saved data and check next time.
+        }
+      }
+
+      if (!ignore) setResult({ request: response.data });
+    }
+
+    load().catch((error) => {
+      if (!ignore) setResult({ error: error.message });
+    });
 
     return () => {
       ignore = true;
@@ -82,6 +97,7 @@ export default function RequestDetailsPage() {
     } catch (error) {
       setMessage(error.message);
       setIsPaying(false);
+      setReloadCount(reloadCount + 1); // the status may have changed
     }
   }
 
@@ -127,6 +143,9 @@ export default function RequestDetailsPage() {
       </div>
 
       {message && <p role="status">{message}</p>}
+      {request.paymentStatus === "FAILED" && (
+        <p className="text-destructive">Your last payment session expired. You can pay again.</p>
+      )}
 
       <dl className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
         <Info label="Collection status"><StatusBadge status={request.status} /></Info>
