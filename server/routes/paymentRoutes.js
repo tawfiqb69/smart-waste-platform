@@ -5,27 +5,30 @@ import { requireAuth, requireRole, isOwner } from "../middleware/auth.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import Payment from "../models/Payment.js";
 import { stripe } from "../utils/stripe.js";
-import { notify } from "../utils/notify.js";
+import { syncPayment } from "../utils/syncPayment.js";
 
 const router = express.Router();
+const customerOnly = [requireAuth, requireRole("CUSTOMER")];
 
 function sendError(res, status, message) {
   res.status(status).json({ success: false, message });
 }
 
-router.post("/checkout", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
-  const requestId = req.body?.requestId;
-
-  if (!mongoose.isValidObjectId(requestId)) {
-    return sendError(res, 400, "Invalid request ID");
-  }
-
+// Returns the request only if it belongs to this customer.
+async function findOwnRequest(requestId, user) {
+  if (!mongoose.isValidObjectId(requestId)) return null;
   const request = await CollectionRequest.findById(requestId);
+  return request && isOwner(request.customerId, user) ? request : null;
+}
 
-  // Same reply for "missing" and "not yours", so IDs can't be guessed.
-  if (!request || !isOwner(request.customerId, req.user)) {
-    return sendError(res, 404, "Request not found");
-  }
+function findLastPayment(requestId) {
+  return Payment.findOne({ requestId }).sort({ createdAt: -1 });
+}
+
+router.post("/checkout", customerOnly, async (req, res) => {
+  const request = await findOwnRequest(req.body?.requestId, req.user);
+
+  if (!request) return sendError(res, 404, "Request not found");
   if (request.paymentStatus === "PAID") {
     return sendError(res, 409, "This request is already paid");
   }
@@ -33,22 +36,24 @@ router.post("/checkout", requireAuth, requireRole("CUSTOMER"), async (req, res) 
     return sendError(res, 409, "This request is not ready for payment");
   }
 
-  // Reuse the last session if it is still usable.
-  const lastPayment = await Payment.findOne({ requestId }).sort({ createdAt: -1 });
+  // Check the last session before making a new one.
+  const lastPayment = await findLastPayment(request._id);
 
   if (lastPayment) {
-    const oldSession = await stripe.checkout.sessions.retrieve(lastPayment.stripeSessionId);
+    const { state, url } = await syncPayment(lastPayment, request);
 
-    if (oldSession.status === "open") {
-      return res.json({ success: true, data: { url: oldSession.url } });
+    if (state === "open") return res.json({ success: true, data: { url } });
+    if (state === "paid" || state === "duplicate") {
+      return sendError(res, 409, "This request is already paid");
     }
-    if (oldSession.status === "complete") {
+    if (state === "pending") {
       return sendError(res, 409, "Payment already submitted. Waiting for confirmation");
     }
-    // Otherwise it expired, so we create a new one below.
+    if (state === "mismatch") return sendError(res, 400, "Payment details do not match");
+    // "expired": continue and create a new session.
   }
 
-  const attempt = await Payment.countDocuments({ requestId });
+  const attempt = await Payment.countDocuments({ requestId: request._id });
 
   let session;
   try {
@@ -104,7 +109,7 @@ router.post("/checkout", requireAuth, requireRole("CUSTOMER"), async (req, res) 
   res.json({ success: true, data: { url: session.url } });
 });
 
-router.post("/verify", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
+router.post("/verify", customerOnly, async (req, res) => {
   const sessionId = req.body?.sessionId;
 
   if (typeof sessionId !== "string" || !sessionId.startsWith("cs_") || sessionId.length > 200) {
@@ -120,55 +125,39 @@ router.post("/verify", requireAuth, requireRole("CUSTOMER"), async (req, res) =>
   const request = await CollectionRequest.findById(payment.requestId);
   if (!request) return sendError(res, 404, "Request not found");
 
-  // Ask Stripe. The browser's word is never trusted.
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
-  const data = { requestId: request.id, requestNumber: request.requestNumber };
+  const { state } = await syncPayment(payment, request);
 
-  if (session.status !== "complete" || session.payment_status !== "paid") {
-    return res.json({ success: true, data: { ...data, paid: false } });
-  }
+  if (state === "mismatch") return sendError(res, 400, "Payment details do not match");
+  if (state === "duplicate") return sendError(res, 409, "This request is already paid");
 
-  // The session must match our own records.
-  const matches =
-    session.metadata?.requestId === request.id &&
-    session.metadata?.customerId === req.user.id &&
-    session.currency === "bdt" &&
-    session.amount_total === Math.round(payment.amount * 100) &&
-    payment.amount === request.finalFee;
-
-  if (!matches) return sendError(res, 400, "Payment details do not match");
-
-  try {
-    // Does nothing if this payment is already PAID.
-    await Payment.updateOne(
-      { _id: payment._id, status: { $ne: "PAID" } },
-      { status: "PAID", transactionId: String(session.payment_intent), paidAt: new Date() },
-    );
-  } catch (error) {
-    // 11000: another PAID payment already exists for this request.
-    if (error.code === 11000) return sendError(res, 409, "This request is already paid");
-    throw error;
-  }
-
-  // Only the first call finds AWAITING_PAYMENT, so we notify only once.
-  const updated = await CollectionRequest.findOneAndUpdate(
-    { _id: request._id, status: "AWAITING_PAYMENT" },
-    {
-      $set: { status: "PAID", paymentStatus: "PAID" },
-      $push: { statusHistory: { status: "PAID", by: req.user._id } },
+  res.json({
+    success: true,
+    data: {
+      requestId: request.id,
+      requestNumber: request.requestNumber,
+      amount: payment.amount,
+      paid: state === "paid",
     },
-    { returnDocument: "after" },
-  );
+  });
+});
 
-  if (updated) {
-    await notify([request.customerId], {
-      type: "PAYMENT_COMPLETED",
-      message: `Payment of ৳${payment.amount} received for ${request.requestNumber}`,
-      requestId: request._id,
-    });
+// Re-checks an unfinished payment when the customer opens the request.
+router.post("/sync", customerOnly, async (req, res) => {
+  const request = await findOwnRequest(req.body?.requestId, req.user);
+  if (!request) return sendError(res, 404, "Request not found");
+
+  let changed = false;
+
+  if (request.status === "AWAITING_PAYMENT" && request.paymentStatus === "PENDING") {
+    const payment = await findLastPayment(request._id);
+
+    if (payment) {
+      const { state } = await syncPayment(payment, request);
+      changed = state === "paid" || state === "expired";
+    }
   }
 
-  res.json({ success: true, data: { ...data, paid: true, amount: payment.amount } });
+  res.json({ success: true, data: { changed } });
 });
 
 export default router;
