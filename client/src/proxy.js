@@ -10,7 +10,7 @@ const DASHBOARDS = {
 // Runs on the server before the pages listed in "matcher" open.
 export async function proxy(request) {
     const { pathname } = request.nextUrl;
-  console.log("PROXY:", pathname);
+  
   const session = await auth.api.getSession({ headers: request.headers });
   const user = session?.user;
 
