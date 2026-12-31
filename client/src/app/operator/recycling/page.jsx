@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function RecyclingPage() {
-  const [query, setQuery] = useState({ page: 1, search: "" });
+  const [query, setQuery] = useState({ page: 1, search: "", sort: "earliest" });
   const [searchText, setSearchText] = useState("");
   const [result, setResult] = useState(null);
 
@@ -40,7 +40,7 @@ export default function RecyclingPage() {
         className="flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          setQuery({ page: 1, search: searchText });
+          setQuery({ ...query, page: 1, search: searchText });
         }}
       >
         <Input
@@ -53,6 +53,15 @@ export default function RecyclingPage() {
         <Button type="submit" variant="outline">
           Search
         </Button>
+        <select
+          className="rounded-md border bg-background px-2 py-1.5 text-sm"
+          aria-label="Sort by pickup date"
+          value={query.sort}
+          onChange={(event) => setQuery({ ...query, page: 1, sort: event.target.value })}
+        >
+          <option value="earliest">Earliest pickup</option>
+          <option value="latest">Latest pickup</option>
+        </select>
       </form>
 
       {isLoading ? (
