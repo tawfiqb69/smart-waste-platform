@@ -10,7 +10,7 @@ export function rateLimit(limit, windowMs) {
     if (recent.length >= limit) {
       return res
         .status(429)
-        .json({ success: false, message: "Too many messages. Please wait a minute" });
+        .json({ success: false, message: "Too many requests. Please wait a minute" });
     }
 
     users.set(key, [...recent, now]);
