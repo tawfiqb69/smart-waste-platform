@@ -7,7 +7,8 @@ import User from "../models/User.js";
 const router = Router();
 const PAGE_SIZE = 8;
 const FIELDS = "name email phone image isActive createdAt";
-const SORTS = { newest: { createdAt: -1 }, name: { name: 1 } };
+// _id breaks ties between operators with the same name.
+const SORTS = { newest: { createdAt: -1 }, name: { name: 1, _id: 1 } };
 
 const updateSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(50, "Name is too long"),
