@@ -26,7 +26,9 @@ function RequestList() {
   // The open request comes from the URL, so notification links work.
   const openId = useSearchParams().get("request");
 
-  const [query, setQuery] = useState({ page: 1, search: "", status: "", paymentStatus: "", sort: "newest" });
+impo  const [query, setQuery] = useState({ page: 1, search: "", status: "", paymentStatus: "", areaId: "", from: "", to: "", sort: "newest" });
+  const [areas, setAreas] = useState([]);
+  const [areaError, setAreaError] = useState("");rt { ChartCard, COLORS, monthName } from "@/components/chart-card";
   const [searchText, setSearchText] = useState("");
   const [result, setResult] = useState(null);
 
@@ -49,6 +51,13 @@ function RequestList() {
       ignore = true;
     };
   }, [url, openId]);
+
+  // Load the areas once for the dropdown.
+  useEffect(() => {
+    apiFetch("/api/requests/areas")
+      .then((response) => setAreas(response.data))
+      .catch((error) => setAreaError(error.message));
+  }, []);
 
   function updateQuery(changes) {
     setQuery({ ...query, page: 1, ...changes });
@@ -110,6 +119,38 @@ function RequestList() {
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
         </select>
+        <select
+          className={selectClass}
+          aria-label="Filter by area"
+          value={query.areaId}
+          onChange={(event) => updateQuery({ areaId: event.target.value })}
+        >
+          <option value="">All areas</option>
+          {areas.map((area) => (
+            <option key={area._id} value={area._id}>
+              {area.name}, {area.city}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-center gap-2 text-sm">
+          Pickup from
+          <Input
+            type="date"
+            className="w-40"
+            value={query.from}
+            onChange={(event) => updateQuery({ from: event.target.value })}
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          to
+          <Input
+            type="date"
+            className="w-40"
+            value={query.to}
+            onChange={(event) => updateQuery({ to: event.target.value })}
+          />
+        </label>
+        {areaError && <p className="w-full text-sm text-destructive" role="alert">{areaError}</p>}
       </form>
 
       {isLoading ? (
