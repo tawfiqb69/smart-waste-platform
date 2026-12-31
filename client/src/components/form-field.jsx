@@ -7,7 +7,11 @@ export default function FormField({ label, name, error, ...props }) {
     <div className="space-y-2">
       <Label htmlFor={name}>{label}</Label>
       <Input id={name} name={name} aria-invalid={!!error} {...props} />
-      {error && <p className="text-sm text-red-600">{error.message}</p>}
+      {error && (
+  <p className="text-sm text-destructive" role="alert">
+    {error.message}
+  </p>
+)}
     </div>
   );
 }

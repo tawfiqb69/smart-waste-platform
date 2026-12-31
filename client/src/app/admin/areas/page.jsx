@@ -6,6 +6,9 @@ import { apiFetch } from "@/lib/api";
 import AreaForm from "@/components/area-form";
 import ConfirmDialog from "@/components/confirm-dialog";
 import Pagination from "@/components/pagination";
+import StatusBadge from "@/components/status-badge";
+import EmptyState from "@/components/empty-state";
+import { TableSkeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,7 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const selectClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
+const selectClass = "select-field";
 
 export default function AdminAreasPage() {
   const [query, setQuery] = useState({ page: 1, search: "", status: "", sort: "newest" });
@@ -120,48 +123,52 @@ export default function AdminAreasPage() {
 
       {message && <p className="text-sm" role="status">{message}</p>}
 
-      {isLoading ? (
-        <div className="h-48 animate-pulse rounded-md bg-muted" />
+            {isLoading ? (
+        <TableSkeleton />
       ) : result.error ? (
         <p className="text-destructive" role="alert">{result.error}</p>
       ) : result.items.length === 0 ? (
-        <p className="text-muted-foreground">No areas found.</p>
+        <EmptyState title="No areas found" text="Add an area, or change the search and filter." />
       ) : (
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className="border-b">
-            <tr>
-              <th className="py-2">Area</th>
-              <th className="hidden w-24 py-2 sm:table-cell">Status</th>
-              <th className="w-24 py-2 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.items.map((area) => (
-              <tr key={area._id} className="border-b">
-                <td className="py-2 pr-2 break-words">
-                  <p className="font-medium">
-                    {area.name}, {area.city}
-                  </p>
-                  <p className="text-muted-foreground">{area.description}</p>
-                  <p className="sm:hidden">{area.isActive ? "Active" : "Inactive"}</p>
-                </td>
-                <td className="hidden py-2 sm:table-cell">
-                  {area.isActive ? "Active" : "Inactive"}
-                </td>
-                <td className="py-2">
-                  <div className="flex justify-end gap-1">
-                    <Button size="icon" variant="outline" aria-label={`Edit ${area.name}`} onClick={() => setFormFor(area)}>
-                      <Pencil />
-                    </Button>
-                    <Button size="icon" variant="outline" aria-label={`Delete ${area.name}`} onClick={() => setDeleting(area)}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                </td>
+        <div className="table-card">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th className="hidden w-28 sm:table-cell">Status</th>
+                <th className="w-28 text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {result.items.map((area) => (
+                <tr key={area._id}>
+                  <td className="break-words">
+                    <p className="font-medium">
+                      {area.name}, {area.city}
+                    </p>
+                    <p className="text-muted-foreground">{area.description}</p>
+                    <div className="mt-1 sm:hidden">
+                      <StatusBadge status={area.isActive ? "ACTIVE" : "INACTIVE"} />
+                    </div>
+                  </td>
+                  <td className="hidden sm:table-cell">
+                    <StatusBadge status={area.isActive ? "ACTIVE" : "INACTIVE"} />
+                  </td>
+                  <td>
+                    <div className="flex justify-end gap-1">
+                      <Button size="icon" variant="outline" aria-label={`Edit ${area.name}`} onClick={() => setFormFor(area)}>
+                        <Pencil />
+                      </Button>
+                      <Button size="icon" variant="outline" aria-label={`Delete ${area.name}`} onClick={() => setDeleting(area)}>
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {result?.meta && (

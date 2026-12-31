@@ -63,10 +63,15 @@ export default function ImageUpload({ label = "Image", value, onChange, onUpload
         accept={ALLOWED_TYPES.join(",")}
         onChange={handleFileChange}
         disabled={isUploading}
-        className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border file:bg-muted file:px-3 file:py-1.5"
+        className="block w-full rounded-lg border border-dashed border-input bg-card p-2 text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:font-medium file:text-secondary-foreground disabled:opacity-60"
       />
 
-      {isUploading && <p className="text-sm text-muted-foreground">Uploading...</p>}
+      {isUploading && (
+  <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+    <span className="size-3 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
+    Uploading...
+  </p>
+)}
       {errorMessage && (
         <p className="text-sm text-destructive" role="alert">
           {errorMessage}

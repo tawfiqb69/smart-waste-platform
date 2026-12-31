@@ -1,6 +1,14 @@
 import { Card, CardContent } from "@/components/ui/card";
 
-export const COLORS = ["#059669", "#0284c7", "#d97706", "#7c3aed", "#dc2626", "#0d9488"];
+// Theme colours, so charts follow light and dark mode
+export const COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--muted-foreground)",
+];
 
 // "2026-12" becomes "Dec".
 export function monthName(month) {
