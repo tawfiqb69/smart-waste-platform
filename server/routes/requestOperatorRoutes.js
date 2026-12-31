@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import RecyclingCenter from "../models/RecyclingCenter.js";
 import { notify } from "../utils/notify.js";
 import { recyclingSchema } from "../utils/recyclingSchema.js";
+import { isOurImage } from "../utils/isOurImage.js";
 import { dateRange } from "../utils/dateRange.js";
 
 const router = Router();
@@ -116,11 +117,7 @@ router.patch("/assigned/:id/schedule", operatorOnly, async (req, res) => {
   res.json({ success: true, data: request });
 });
 
-// Only images uploaded to our own Cloudinary account are accepted.
-function isOurImage(url) {
-  const prefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
-  return url.startsWith(prefix) && url.length <= 500;
-}
+
 
 // Record the collected weights and calculate the final fee.
 router.patch("/assigned/:id/collect", operatorOnly, async (req, res) => {
