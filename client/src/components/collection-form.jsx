@@ -13,6 +13,7 @@ export default function CollectionForm({ request, onSaved }) {
   const [weights, setWeights] = useState({});
   const [notes, setNotes] = useState("");
   const [proofImage, setProofImage] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -106,8 +107,12 @@ export default function CollectionForm({ request, onSaved }) {
         />
       </div>
 
-      <ImageUpload label="Collection proof (optional)" value={proofImage} onChange={setProofImage} />
-      <p className="text-muted-foreground">If you add an image, wait for the preview before submitting.</p>
+      <ImageUpload
+        label="Collection proof (optional)"
+        value={proofImage}
+        onChange={setProofImage}
+        onUploadingChange={setIsUploading}
+      />
       {proofImage && (
         <Button type="button" variant="outline" onClick={() => setProofImage("")}>
           Remove image
@@ -116,7 +121,7 @@ export default function CollectionForm({ request, onSaved }) {
 
       {message && <p className="text-destructive" role="alert">{message}</p>}
 
-      <Button type="submit" disabled={isSaving}>
+      <Button type="submit" disabled={isSaving || isUploading}>
         {isSaving ? "Saving..." : "Submit collection"}
       </Button>
 
