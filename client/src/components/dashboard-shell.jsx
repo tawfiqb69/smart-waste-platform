@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bot,
   ClipboardList,
   CreditCard,
   Factory,
@@ -25,6 +26,7 @@ const SIDEBAR_LINKS = {
     { href: "/dashboard/request-pickup", label: "Request pickup", icon: Truck },
     { href: "/dashboard/requests", label: "My requests", icon: ClipboardList },
     { href: "/dashboard/payments", label: "Payments", icon: CreditCard },
+    { href: "/dashboard/assistant", label: "AI Assistant", icon: Bot },
     { href: "/dashboard/profile", label: "Profile", icon: User },
   ],
   OPERATOR: [
