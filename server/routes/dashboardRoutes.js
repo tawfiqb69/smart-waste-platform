@@ -52,4 +52,65 @@ router.get("/customer", requireAuth, requireRole("CUSTOMER"), async (req, res) =
   });
 });
 
+// Statistics for requests assigned to the logged-in Operator only.
+router.get("/operator", requireAuth, requireRole("OPERATOR"), async (req, res) => {
+  const operatorId = req.user._id;
+  // collectedAt exists only after the waste has been collected.
+  const collected = { operatorId, collectedAt: { $ne: null } };
+
+  const [statusGroups, monthGroups, categoryGroups] = await Promise.all([
+    CollectionRequest.aggregate([
+      { $match: { operatorId } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    CollectionRequest.aggregate([
+      { $match: collected },
+      {
+        $group: {
+          // +06:00 is Bangladesh time.
+          _id: { $dateToString: { format: "%Y-%m", date: "$collectedAt", timezone: "+06:00" } },
+          count: { $sum: 1 },
+          // Adds the item weights of each request, then all requests of the month.
+          weight: { $sum: { $sum: "$items.actualWeight" } },
+        },
+      },
+    ]),
+    CollectionRequest.aggregate([
+      { $match: collected },
+      { $unwind: "$items" },
+      { $group: { _id: "$items.categoryName", weight: { $sum: "$items.actualWeight" } } },
+      { $sort: { weight: -1 } },
+    ]),
+  ]);
+
+  const statusCounts = {};
+  for (const group of statusGroups) statusCounts[group._id] = group.count;
+
+  const round = (value) => Math.round(value * 100) / 100;
+
+  // Last 6 months, including months with no collections.
+  const now = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  const monthly = [];
+  for (let i = 5; i >= 0; i--) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const month = date.toISOString().slice(0, 7);
+    const group = monthGroups.find((item) => item._id === month);
+    monthly.push({ month, count: group?.count || 0, weight: round(group?.weight || 0) });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      totalAssigned: statusGroups.reduce((sum, group) => sum + group.count, 0),
+      newAssigned: statusCounts.APPROVED || 0,
+      scheduled: statusCounts.SCHEDULED || 0,
+      collected: monthGroups.reduce((sum, group) => sum + group.count, 0),
+      completed: statusCounts.COMPLETED || 0,
+      totalWeight: round(categoryGroups.reduce((sum, group) => sum + group.weight, 0)),
+      monthly,
+      categories: categoryGroups.map((group) => ({ name: group._id, weight: round(group.weight) })),
+    },
+  });
+});
+
 export default router;
