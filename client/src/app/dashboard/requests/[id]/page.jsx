@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import ConfirmDialog from "@/components/confirm-dialog";
 import StatusBadge from "@/components/status-badge";
+import RecyclingSummary from "@/components/recycling-summary";
 import { Button } from "@/components/ui/button";
 
 const FLOW = ["REQUESTED", "APPROVED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED"];
@@ -183,6 +184,7 @@ export default function RequestDetailsPage() {
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Waste and recycling summary</h2>
+        <RecyclingSummary request={request} />
         {request.items.map((item) => (
           <div key={item._id} className="rounded-md border p-4">
             <p className="font-medium">{item.categoryName}</p>
@@ -197,14 +199,14 @@ export default function RequestDetailsPage() {
                 View waste image
               </a>
             )}
-            {item.processingStatus === "PROCESSED" ? (
+            {request.status === "COMPLETED" ? (
               <p className="break-words">
                 Recyclable: {item.recyclableWeight} kg · Non-recyclable: {item.nonRecyclableWeight} kg
                 {item.recyclingCenterId && ` · ${item.recyclingCenterId.name}`}
                 {item.processingNotes && ` · ${item.processingNotes}`}
               </p>
             ) : (
-              <p className="text-muted-foreground">Recycling not processed yet</p>
+              <p className="text-muted-foreground">Recycling details appear after completion</p>
             )}
           </div>
         ))}

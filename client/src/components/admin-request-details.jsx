@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
+import RecyclingSummary from "@/components/recycling-summary";
 import AdminRequestActions from "@/components/admin-request-actions";
 
 function Info({ label, children }) {
@@ -90,6 +91,7 @@ export default function AdminRequestDetails({ requestId }) {
 
       <section className="space-y-2">
         <h3 className="font-semibold">Waste and recycling</h3>
+        <RecyclingSummary request={request} />
         {request.items.map((item) => (
           <div key={item._id} className="rounded-md border p-3 break-words">
             <p className="font-medium">{item.categoryName}</p>
@@ -104,14 +106,14 @@ export default function AdminRequestDetails({ requestId }) {
                 View waste image
               </a>
             )}
-            {item.processingStatus === "PROCESSED" ? (
+            {request.status === "COMPLETED" ? (
               <p>
                 Recyclable: {item.recyclableWeight} kg · Non-recyclable: {item.nonRecyclableWeight} kg
                 {item.recyclingCenterId && ` · ${item.recyclingCenterId.name}`}
                 {item.processingNotes && ` · ${item.processingNotes}`}
               </p>
             ) : (
-              <p className="text-muted-foreground">Recycling not processed yet</p>
+              <p className="text-muted-foreground">Recycling details appear after completion</p>
             )}
           </div>
         ))}
