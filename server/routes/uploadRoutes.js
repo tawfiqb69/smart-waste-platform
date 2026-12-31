@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { uploadImage } from "../middleware/upload.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
 
 const router = Router();
 
 // Login is checked first, so strangers cannot send files.
-router.post("/", requireAuth, uploadImage, async (req, res) => {
+// Up to 20 uploads per minute for each user.
+router.post("/", requireAuth, rateLimit(20, 60 * 1000), uploadImage, async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: "Please choose an image" });
   }
