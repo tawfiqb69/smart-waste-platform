@@ -16,6 +16,9 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 const app = express();
 
+// Don't tell visitors which server software we use.
+app.disable("x-powered-by");
+
 // Allow our frontend to call this server.
 app.use(cors({ origin: env.CLIENT_URL }));
 
