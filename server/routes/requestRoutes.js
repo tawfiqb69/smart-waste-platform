@@ -7,6 +7,7 @@ import Category from "../models/Category.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import { requestSchema } from "../utils/requestSchema.js";
 import { notifyAdmins } from "../utils/notify.js";
+import { dateRange } from "../utils/dateRange.js";
 import requestAdminRoutes from "./requestAdminRoutes.js";
 import requestOperatorRoutes from "./requestOperatorRoutes.js";
 
@@ -61,6 +62,14 @@ router.get("/", customerOrAdmin, async (req, res) => {
   if (PAYMENT_STATUSES.includes(req.query.paymentStatus)) {
     filter.paymentStatus = req.query.paymentStatus;
   }
+  // Area and pickup date filters are for Admin.
+  if (isAdmin) {
+    if (mongoose.isValidObjectId(req.query.areaId)) filter.areaId = req.query.areaId;
+
+    const { range, error } = dateRange(req.query.from, req.query.to);
+    if (error) return sendError(res, 400, error);
+    if (range) filter.preferredDate = range;
+  }
 
   const total = await CollectionRequest.countDocuments(filter);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -76,6 +85,12 @@ router.get("/", customerOrAdmin, async (req, res) => {
 
   const requests = await query;
   res.json({ success: true, data: requests, meta: { page, totalPages, total } });
+});
+
+// Admin: every area (also inactive ones) for the filter dropdown.
+router.get("/areas", requireAuth, requireRole("ADMIN"), async (req, res) => {
+  const areas = await Area.find().sort({ city: 1, name: 1 }).select("name city");
+  res.json({ success: true, data: areas });
 });
 
 // Admin: any request. Customer: only their own.
