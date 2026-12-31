@@ -44,7 +44,10 @@ router.post(
 
     // Keep the last 10 messages, starting with a user message.
     const messages = parsed.data.messages.slice(-10);
-    while (messages[0].role === "assistant") messages.shift();
+    while (messages[0]?.role === "assistant") messages.shift();
+    if (messages.length === 0) {
+      return res.status(400).json({ success: false, message: "Enter a message" });
+    }
 
     const categories = await Category.find({ isActive: true });
 
