@@ -9,6 +9,7 @@ import { DASHBOARD_PATHS, NAV_LINKS } from "@/lib/site";
 import { buttonVariants } from "@/components/ui/button";
 import Logo from "@/components/logo";
 import UserMenu from "@/components/user-menu";
+import ThemeToggle from "@/components/theme-toggle";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -46,6 +47,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {/* While the session loads, show a placeholder to avoid flashing Login. */}
           {isPending ? (
             <div className="size-8 animate-pulse rounded-full bg-muted" />
