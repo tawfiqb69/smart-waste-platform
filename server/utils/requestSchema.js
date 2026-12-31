@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isOurImage } from "./isOurImage.js";
 
 export const TIME_SLOTS = ["09:00-12:00", "12:00-15:00", "15:00-18:00"];
 
@@ -27,7 +28,7 @@ const itemSchema = z.object({
   image: z
     .string()
     .max(500)
-    .refine((v) => v === "" || v.startsWith("https://res.cloudinary.com/"), "Invalid image")
+    .refine((v) => v === "" || isOurImage(v), "Invalid image")
     .default(""),
 });
 
