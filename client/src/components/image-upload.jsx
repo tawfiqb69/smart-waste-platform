@@ -7,7 +7,7 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 2 * 1024 * 1024;
 
 // value is the image URL. onChange receives the new URL.
-export default function ImageUpload({ label = "Image", value, onChange }) {
+export default function ImageUpload({ label = "Image", value, onChange, onUploadingChange }) {
   const id = useId();
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -25,6 +25,7 @@ export default function ImageUpload({ label = "Image", value, onChange }) {
       setErrorMessage("Image must be 2 MB or smaller");
     } else {
       setIsUploading(true);
+      onUploadingChange?.(true);
       try {
         const formData = new FormData();
         formData.append("image", file);
@@ -38,6 +39,7 @@ export default function ImageUpload({ label = "Image", value, onChange }) {
         setErrorMessage(error.message);
       }
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
 
     // Lets the user pick the same file again.
