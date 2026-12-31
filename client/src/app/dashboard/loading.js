@@ -1,8 +1,15 @@
+import { Skeleton } from "@/components/skeleton";
+
 export default function Loading() {
   return (
     <div className="space-y-4" role="status" aria-label="Loading">
-      <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
-      <div className="h-40 animate-pulse rounded-md bg-muted" />
+      <Skeleton className="h-8 w-48" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+      </div>
+      <Skeleton className="h-64" />
     </div>
   );
 }

@@ -9,7 +9,7 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      className="cursor-pointer rounded-md p-2 hover:bg-muted"
+      className="cursor-pointer rounded-lg p-2 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       aria-label="Switch between light and dark mode"
     >

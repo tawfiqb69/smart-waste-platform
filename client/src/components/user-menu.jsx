@@ -33,7 +33,7 @@ export default function UserMenu({ user }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex cursor-pointer items-center gap-2 rounded-full focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex cursor-pointer items-center gap-2 rounded-full p-0.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring lg:pr-3"
         aria-label="Open profile menu"
       >
         {user.image ? (
@@ -60,7 +60,9 @@ export default function UserMenu({ user }) {
           <DropdownMenuLabel>
             <p className="truncate font-medium">{user.name}</p>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-            <p className="text-xs text-muted-foreground">{user.role}</p>
+            <p className="mt-1 w-fit rounded-full bg-accent px-2 py-0.5 text-xs capitalize text-accent-foreground">
+  {user.role?.toLowerCase()}
+</p>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
