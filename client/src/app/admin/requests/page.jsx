@@ -26,9 +26,9 @@ function RequestList() {
   // The open request comes from the URL, so notification links work.
   const openId = useSearchParams().get("request");
 
-impo  const [query, setQuery] = useState({ page: 1, search: "", status: "", paymentStatus: "", areaId: "", from: "", to: "", sort: "newest" });
+const [query, setQuery] = useState({ page: 1, search: "", status: "", paymentStatus: "", areaId: "", from: "", to: "", sort: "newest" });
   const [areas, setAreas] = useState([]);
-  const [areaError, setAreaError] = useState("");rt { ChartCard, COLORS, monthName } from "@/components/chart-card";
+  const [areaError, setAreaError] = useState("");
   const [searchText, setSearchText] = useState("");
   const [result, setResult] = useState(null);
 
