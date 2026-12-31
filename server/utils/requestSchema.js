@@ -46,7 +46,7 @@ export const requestSchema = z.object({
     .trim()
     .min(10, "Address needs at least 10 characters")
     .max(300, "Address is too long"),
-  preferredDate: z
+  preferredDate: 
     .string()
     .refine(isRealDate, "Invalid date")
     .refine((v) => v >= todayInDhaka(), "Pickup date cannot be in the past"),
