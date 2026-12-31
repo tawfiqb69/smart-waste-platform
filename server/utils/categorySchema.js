@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isOurImage } from "./isOurImage.js";
 
 export const categorySchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(50, "Name is too long"),
@@ -7,7 +8,7 @@ export const categorySchema = z.object({
     .trim()
     .min(10, "Description needs at least 10 characters")
     .max(500, "Description is too long"),
-  image: z.string().startsWith("https://res.cloudinary.com/", "Please upload an image"),
+  image: z.string().refine(isOurImage, "Please upload an image"),
   pricePerKg: z.coerce
     .number()
     .positive("Price must be more than 0")
