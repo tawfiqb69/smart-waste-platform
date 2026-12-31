@@ -5,23 +5,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Pie, PieChart, ResponsiveContaine
 import { apiFetch } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
 
-const COLORS = ["#059669", "#0284c7", "#d97706", "#7c3aed", "#dc2626", "#0d9488"];
-
-// "2026-12" becomes "Dec".
-function monthName(month) {
-  return new Date(`${month}-01T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
-}
-
-function ChartCard({ title, children }) {
-  return (
-    <Card className="min-w-0">
-      <CardContent className="space-y-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <div className="h-64 text-xs">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
+import { ChartCard, COLORS, monthName } from "@/components/chart-card";
 
 export default function OperatorDashboardPage() {
   const [stats, setStats] = useState(null);
