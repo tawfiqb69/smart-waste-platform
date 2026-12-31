@@ -160,4 +160,67 @@ router.post("/sync", customerOnly, async (req, res) => {
   res.json({ success: true, data: { changed } });
 });
 
+// The customer's own payment history.
+router.get("/", customerOnly, async (req, res) => {
+  const search = String(req.query.search || "").trim().slice(0, 100);
+  const filter = { customerId: req.user._id };
+
+  if (search) {
+    // Escape special characters, so the search is treated as plain text.
+    const pattern = {
+      $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      $options: "i",
+    };
+    const requests = await CollectionRequest.find({
+      customerId: req.user._id,
+      requestNumber: pattern,
+    }).select("_id");
+    filter.$or = [
+      { transactionId: pattern },
+      { requestId: { $in: requests.map((request) => request._id) } },
+    ];
+  }
+  if (["PENDING", "PAID", "FAILED"].includes(req.query.status)) {
+    filter.status = req.query.status;
+  }
+
+  const total = await Payment.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / 8));
+  const page = Math.min(Math.max(1, parseInt(req.query.page, 10) || 1), totalPages);
+
+  const payments = await Payment.find(filter)
+    .sort({ createdAt: req.query.sort === "oldest" ? 1 : -1 })
+    .skip((page - 1) * 8)
+    .limit(8)
+    .select("requestId transactionId amount method status paidAt createdAt")
+    .populate("requestId", "requestNumber");
+
+  res.json({ success: true, data: payments, meta: { page, totalPages, total } });
+});
+
+// One payment.
+router.get("/:id", customerOnly, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return sendError(res, 404, "Payment not found");
+
+  const own = { _id: req.params.id, customerId: req.user._id };
+  const current = await Payment.findOne(own);
+  if (!current) return sendError(res, 404, "Payment not found");
+
+  if (current.status === "PENDING") {
+    try {
+      const request = await CollectionRequest.findById(current.requestId);
+      if (request) await syncPayment(current, request);
+    } catch (error) {
+      // Temporary problem: show the saved data.
+      console.error(error.message);
+    }
+  }
+
+  const payment = await Payment.findOne(own)
+    .select("requestId transactionId amount currency method status paidAt createdAt")
+    .populate("requestId", "requestNumber");
+
+  res.json({ success: true, data: payment });
+});
+
 export default router;
