@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import RecyclingCenter from "../models/RecyclingCenter.js";
 import { notify } from "../utils/notify.js";
 import { recyclingSchema } from "../utils/recyclingSchema.js";
+import { dateRange } from "../utils/dateRange.js";
 
 const router = Router();
 const operatorOnly = [requireAuth, requireRole("OPERATOR")];
@@ -35,6 +36,10 @@ router.get("/assigned", operatorOnly, async (req, res) => {
     ];
   }
   if (STATUSES.includes(req.query.status)) filter.status = req.query.status;
+
+  const { range, error } = dateRange(req.query.from, req.query.to);
+  if (error) return sendError(res, 400, error);
+  if (range) filter.preferredDate = range;
 
   const total = await CollectionRequest.countDocuments(filter);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
