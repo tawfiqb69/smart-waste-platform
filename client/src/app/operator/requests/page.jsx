@@ -13,7 +13,7 @@ const selectClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
 const STATUSES = ["APPROVED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "REJECTED", "CANCELLED"];
 
 export default function OperatorRequestsPage() {
-  const [query, setQuery] = useState({ page: 1, search: "", status: "", sort: "earliest" });
+  const [query, setQuery] = useState({ page: 1, search: "", status: "", from: "", to: "", sort: "earliest" });
   const [searchText, setSearchText] = useState("");
   const [result, setResult] = useState(null);
 
@@ -84,6 +84,24 @@ export default function OperatorRequestsPage() {
           <option value="earliest">Earliest pickup</option>
           <option value="latest">Latest pickup</option>
         </select>
+        <label className="flex items-center gap-2 text-sm">
+          Pickup from
+          <Input
+            type="date"
+            className="w-40"
+            value={query.from}
+            onChange={(event) => updateQuery({ from: event.target.value })}
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          to
+          <Input
+            type="date"
+            className="w-40"
+            value={query.to}
+            onChange={(event) => updateQuery({ to: event.target.value })}
+          />
+        </label>
       </form>
 
       {isLoading ? (
