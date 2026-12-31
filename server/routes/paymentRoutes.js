@@ -2,13 +2,15 @@ import express from "express";
 import mongoose from "mongoose";
 import { env } from "../config/env.js";
 import { requireAuth, requireRole, isOwner } from "../middleware/auth.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import Payment from "../models/Payment.js";
 import { stripe } from "../utils/stripe.js";
 import { syncPayment } from "../utils/syncPayment.js";
 
 const router = express.Router();
-const customerOnly = [requireAuth, requireRole("CUSTOMER")];
+// All payment routes share a limit of 60 calls per minute for each user.
+const customerOnly = [requireAuth, requireRole("CUSTOMER"), rateLimit(60, 60 * 1000)];
 
 function sendError(res, status, message) {
   res.status(status).json({ success: false, message });
