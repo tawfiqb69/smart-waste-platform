@@ -262,4 +262,41 @@ router.patch("/assigned/:id/items/:itemId/recycling", operatorOnly, async (req, 
   res.json({ success: true, data: request });
 });
 
+// Finish a paid request after every category is processed.
+router.patch("/assigned/:id/complete", operatorOnly, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return sendError(res, 404, "Request not found");
+
+  const own = { _id: req.params.id, operatorId: req.user._id };
+
+  // All checks and the change happen in one step.
+  const request = await CollectionRequest.findOneAndUpdate(
+    {
+      ...own,
+      status: "PAID",
+      paymentStatus: "PAID",
+      // No item may be left unprocessed.
+      items: { $not: { $elemMatch: { processingStatus: { $ne: "PROCESSED" } } } },
+    },
+    {
+      $set: { status: "COMPLETED", completedAt: new Date() },
+      $push: { statusHistory: { status: "COMPLETED", by: req.user._id } },
+    },
+    { returnDocument: "after" },
+  );
+
+  if (!request) {
+    const exists = await CollectionRequest.exists(own);
+    if (!exists) return sendError(res, 404, "Request not found");
+    return sendError(res, 409, "Only a paid request with all categories processed can be completed");
+  }
+
+  await notify([request.customerId], {
+    type: "RECYCLING_COMPLETED",
+    message: `Recycling completed for ${request.requestNumber}`,
+    requestId: request._id,
+  });
+
+  res.json({ success: true, data: request });
+});
+
 export default router;
