@@ -11,7 +11,8 @@ const PAGE_SIZE = 8;
 const SORTS = {
   newest: { createdAt: -1 },
   name: { name: 1 },
-  price: { pricePerKg: 1 },
+  // Name breaks ties, so pages stay in a fixed order.
+  price: { pricePerKg: 1, name: 1 },
 };
 
 function sendError(res, status, message) {
