@@ -14,6 +14,12 @@ const db = client.db(process.env.DB_NAME);
 export const auth = betterAuth({
   database: mongodbAdapter(db, { client }),
 
+  // Limits repeated login and signup attempts. The counts are saved in MongoDB.
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+  },
+
   plugins: [
     jwt({
       jwt: {
