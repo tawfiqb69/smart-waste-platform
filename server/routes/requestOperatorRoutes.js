@@ -3,7 +3,9 @@ import mongoose from "mongoose";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import CollectionRequest from "../models/CollectionRequest.js";
 import User from "../models/User.js";
+import RecyclingCenter from "../models/RecyclingCenter.js";
 import { notify } from "../utils/notify.js";
+import { recyclingSchema } from "../utils/recyclingSchema.js";
 
 const router = Router();
 const operatorOnly = [requireAuth, requireRole("OPERATOR")];
@@ -42,7 +44,7 @@ router.get("/assigned", operatorOnly, async (req, res) => {
     .sort({ preferredDate: req.query.sort === "latest" ? -1 : 1, createdAt: -1 })
     .skip((page - 1) * PAGE_SIZE)
     .limit(PAGE_SIZE)
-    .select("requestNumber customerId areaId address preferredDate preferredSlot status items.categoryName items.estimatedWeight")
+    .select("requestNumber customerId areaId address preferredDate preferredSlot status items.categoryName items.estimatedWeight items.actualWeight items.processingStatus")
     .populate("customerId", "name")
     .populate("areaId", "name city");
 
@@ -194,6 +196,68 @@ router.patch("/assigned/:id/collect", operatorOnly, async (req, res) => {
     message: `Waste collected for ${request.requestNumber}. Final fee: ৳${finalFee}`,
     requestId: request._id,
   });
+
+  res.json({ success: true, data: request });
+});
+
+// Save how one category of a paid request was processed.
+router.patch("/assigned/:id/items/:itemId/recycling", operatorOnly, async (req, res) => {
+  const { id, itemId } = req.params;
+  if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(itemId)) {
+    return sendError(res, 404, "Request not found");
+  }
+
+  const parsed = recyclingSchema.safeParse(req.body);
+  if (!parsed.success) return sendError(res, 400, parsed.error.issues[0].message);
+
+  // Another operator's request is treated as not found.
+  const own = { _id: id, operatorId: req.user._id };
+  const current = await CollectionRequest.findOne(own);
+  const item = current?.items.id(itemId);
+  if (!item) return sendError(res, 404, "Request not found");
+
+  if (current.status !== "PAID" || current.paymentStatus !== "PAID") {
+    return sendError(res, 409, "Recycling can be recorded only for a paid, unfinished request");
+  }
+
+  const { recyclableWeight, nonRecyclableWeight, recyclingCenterId, processingNotes } = parsed.data;
+
+  // Compare in whole numbers (grams / 10) to avoid decimal errors like 0.1 + 0.2.
+  const recyclable = Math.round(recyclableWeight * 100);
+  const nonRecyclable = Math.round(nonRecyclableWeight * 100);
+  if (recyclable + nonRecyclable !== Math.round(item.actualWeight * 100)) {
+    return sendError(
+      res,
+      400,
+      `Recyclable + non-recyclable must equal ${item.actualWeight} kg`,
+    );
+  }
+
+  // A newly selected center must be active. An already saved one can stay.
+  if (recyclingCenterId && recyclingCenterId !== String(item.recyclingCenterId)) {
+    const active = await RecyclingCenter.exists({ _id: recyclingCenterId, isActive: true });
+    if (!active) return sendError(res, 400, "Select an active recycling center");
+  }
+
+  const update = {
+    $set: {
+      "items.$.recyclableWeight": recyclable / 100,
+      "items.$.nonRecyclableWeight": nonRecyclable / 100,
+      "items.$.processingNotes": processingNotes,
+      "items.$.processingStatus": "PROCESSED",
+    },
+  };
+  if (recyclingCenterId) update.$set["items.$.recyclingCenterId"] = recyclingCenterId;
+  else update.$unset = { "items.$.recyclingCenterId": "" };
+
+  // The status check blocks changes if the request was completed meanwhile.
+  const request = await CollectionRequest.findOneAndUpdate(
+    { ...own, status: "PAID", paymentStatus: "PAID", "items._id": itemId },
+    update,
+    { returnDocument: "after" },
+  );
+
+  if (!request) return sendError(res, 409, "This request has already changed. Refresh the page");
 
   res.json({ success: true, data: request });
 });
