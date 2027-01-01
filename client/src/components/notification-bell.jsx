@@ -18,14 +18,14 @@ import { apiFetch } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
 const TYPES = {
-  NEW_REQUEST: { label: "New request", icon: Inbox, color: "text-amber-600" },
-  REQUEST_APPROVED: { label: "Approved", icon: CircleCheck, color: "text-blue-600" },
-  REQUEST_REJECTED: { label: "Rejected", icon: CircleX, color: "text-red-600" },
-  REQUEST_ASSIGNED: { label: "Assigned", icon: UserCheck, color: "text-indigo-600" },
-  PICKUP_SCHEDULED: { label: "Scheduled", icon: CalendarCheck, color: "text-indigo-600" },
-  WASTE_COLLECTED: { label: "Collected", icon: Truck, color: "text-purple-600" },
-  PAYMENT_COMPLETED: { label: "Payment", icon: CreditCard, color: "text-teal-600" },
-  RECYCLING_COMPLETED: { label: "Recycling", icon: Recycle, color: "text-emerald-600" },
+  NEW_REQUEST: { label: "New request", icon: Inbox, color: "text-chart-3" },
+  REQUEST_APPROVED: { label: "Approved", icon: CircleCheck, color: "text-success" },
+  REQUEST_REJECTED: { label: "Rejected", icon: CircleX, color: "text-destructive" },
+  REQUEST_ASSIGNED: { label: "Assigned", icon: UserCheck, color: "text-chart-4" },
+  PICKUP_SCHEDULED: { label: "Scheduled", icon: CalendarCheck, color: "text-chart-4" },
+  WASTE_COLLECTED: { label: "Collected", icon: Truck, color: "text-chart-5" },
+  PAYMENT_COMPLETED: { label: "Payment", icon: CreditCard, color: "text-primary" },
+  RECYCLING_COMPLETED: { label: "Recycling", icon: Recycle, color: "text-success" },
 };
 
 // Where a click goes, for each role.
@@ -111,38 +111,38 @@ export default function NotificationBell({ role }) {
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-label={`Notifications, ${unread} unread`}
-        className="relative cursor-pointer rounded-full border p-2 hover:bg-muted"
+        className="relative cursor-pointer rounded-full border bg-card p-2 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Bell className="size-5" aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-5 rounded-full bg-red-600 px-1 text-xs leading-5 text-white">
+          <span className="absolute -top-1 -right-1 min-w-5 rounded-full bg-destructive px-1 text-xs font-medium leading-5 text-background">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border bg-background/80 shadow-xl backdrop-blur-xl animate-in fade-in zoom-in-95">
-          <div className="flex items-center justify-between gap-2 border-b p-3">
+        <div className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] animate-in overflow-hidden rounded-xl border bg-popover/90 text-popover-foreground shadow-xl backdrop-blur-xl fade-in zoom-in-95 motion-reduce:animate-none sm:w-96">
+          <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
             <h2 className="font-semibold">Notifications</h2>
             <button
               type="button"
               onClick={() => markRead("/api/notifications/read-all")}
               disabled={unread === 0}
-              className="cursor-pointer text-xs underline disabled:cursor-default disabled:opacity-50"
+              className="cursor-pointer text-xs font-medium text-primary hover:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline"
             >
               Mark all as read
             </button>
           </div>
 
-          <div className="flex gap-1 border-b p-2 text-xs">
+          <div className="flex gap-1 border-b px-3 py-2 text-xs">
             {["all", "unread"].map((value) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
                 aria-pressed={filter === value}
-                className={`cursor-pointer rounded-full px-3 py-1 capitalize ${
+                className={`cursor-pointer rounded-full px-3 py-1 font-medium capitalize transition-colors ${
                   filter === value ? "bg-primary text-primary-foreground" : "hover:bg-muted"
                 }`}
               >
@@ -154,24 +154,29 @@ export default function NotificationBell({ role }) {
           {actionError && <p className="p-3 text-sm text-destructive" role="alert">{actionError}</p>}
 
           {isLoading ? (
-            <div className="m-3 h-24 animate-pulse rounded-md bg-muted" />
+            <div className="m-3 h-24 animate-pulse rounded-lg bg-muted" />
           ) : result.error ? (
             <p className="p-3 text-sm text-destructive" role="alert">{result.error}</p>
           ) : result.items.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">No notifications.</p>
+            <div className="p-8 text-center text-sm text-muted-foreground">
+              <Bell className="mx-auto mb-2 size-6" aria-hidden="true" />
+              No notifications.
+            </div>
           ) : (
             <ul className="max-h-96 divide-y overflow-y-auto">
               {result.items.map((item) => {
                 const type = TYPES[item.type] || TYPES.NEW_REQUEST;
                 const Icon = type.icon;
                 return (
-                  <li key={item._id} className={`flex items-start ${item.isRead ? "" : "bg-muted/60"}`}>
+                  <li key={item._id} className={`flex items-start ${item.isRead ? "" : "bg-accent/60"}`}>
                     <button
                       type="button"
                       onClick={() => openItem(item)}
-                      className="flex min-w-0 flex-1 cursor-pointer gap-3 p-3 text-left text-sm hover:bg-muted"
+                      className="flex min-w-0 flex-1 cursor-pointer gap-3 p-3 text-left text-sm transition-colors hover:bg-muted"
                     >
-                      <Icon className={`mt-0.5 size-4 shrink-0 ${type.color}`} aria-hidden="true" />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                        <Icon className={`size-4 ${type.color}`} aria-hidden="true" />
+                      </span>
                       <span className="min-w-0">
                         <span className="block text-xs text-muted-foreground">
                           {type.label} · {formatDate(item.createdAt)}
