@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Plus, Search } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import Pagination from "@/components/pagination";
 import StatusBadge from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const selectClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
 const STATUSES = [
   "REQUESTED",
   "APPROVED",
@@ -52,27 +52,39 @@ export default function MyRequestsPage() {
 
   return (
     <main className="space-y-4">
-      <h1 className="text-2xl font-semibold">My requests</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">My requests</h1>
+          <p className="text-sm text-muted-foreground">Track every pickup you have booked.</p>
+        </div>
+        <Link href="/dashboard/request-pickup" className={buttonVariants({ size: "lg" })}>
+          <Plus className="size-4" />
+          Request a pickup
+        </Link>
+      </div>
 
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-2 rounded-xl border bg-card p-3"
         onSubmit={(event) => {
           event.preventDefault();
           updateQuery({ search: searchText });
         }}
       >
-        <Input
-          className="w-full sm:w-64"
-          placeholder="Search by request number"
-          aria-label="Search by request number"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-        />
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Input
+            className="min-w-0 sm:w-64"
+            placeholder="Search by request number"
+            aria-label="Search by request number"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+          />
+          <Button type="submit" variant="outline">
+            <Search className="size-4" />
+            Search
+          </Button>
+        </div>
         <select
-          className={selectClass}
+          className="select-field sm:ml-auto"
           aria-label="Filter by status"
           value={query.status}
           onChange={(event) => updateQuery({ status: event.target.value })}
@@ -85,7 +97,7 @@ export default function MyRequestsPage() {
           ))}
         </select>
         <select
-          className={selectClass}
+          className="select-field"
           aria-label="Sort by request date"
           value={query.sort}
           onChange={(event) => updateQuery({ sort: event.target.value })}
@@ -96,28 +108,45 @@ export default function MyRequestsPage() {
       </form>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-md bg-muted" />
+        <div className="space-y-3">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-24 animate-pulse rounded-xl bg-muted" />
+          ))}
+        </div>
       ) : result.error ? (
         <p className="text-destructive" role="alert">{result.error}</p>
       ) : result.items.length === 0 ? (
-        <p className="text-muted-foreground">No requests found.</p>
+        <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
+          No requests found.
+        </p>
       ) : (
-        <ul className="divide-y rounded-md border">
+        <ul className="space-y-3">
           {result.items.map((request) => (
-            <li key={request._id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+            <li
+              key={request._id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+            >
               <div className="min-w-0">
-                <p className="font-medium break-all">{request.requestNumber}</p>
-                <p className="text-muted-foreground break-words">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold break-all">{request.requestNumber}</p>
+                  <StatusBadge status={request.status} />
+                </div>
+                <p className="mt-1 break-words">
                   {request.items.map((item) => item.categoryName).join(", ")}
                 </p>
-                <p className="text-muted-foreground">
-                  {formatDate(request.createdAt)} · {formatMoney(request.finalFee ?? request.estimatedFee)}
-                  {request.finalFee == null && " (estimate)"}
-                </p>
+                <p className="text-muted-foreground">{formatDate(request.createdAt)}</p>
               </div>
-              <div className="flex items-center gap-3">
-                <StatusBadge status={request.status} />
-                <Link href={`/dashboard/requests/${request._id}`} className="underline">
+              <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
+                <p className="font-semibold">
+                  {formatMoney(request.finalFee ?? request.estimatedFee)}
+                  {request.finalFee == null && (
+                    <span className="font-normal text-muted-foreground"> (estimate)</span>
+                  )}
+                </p>
+                <Link
+                  href={`/dashboard/requests/${request._id}`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
                   View
                 </Link>
               </div>

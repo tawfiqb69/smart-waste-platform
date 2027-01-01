@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ArrowLeft, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import ConfirmDialog from "@/components/confirm-dialog";
@@ -12,12 +13,13 @@ import { Button } from "@/components/ui/button";
 
 const FLOW = ["REQUESTED", "APPROVED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED"];
 const CANCELLABLE = ["REQUESTED", "APPROVED", "SCHEDULED"];
+const CARD = "min-w-0 rounded-xl border bg-card p-4 sm:p-5";
 
 function Info({ label, children }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="break-words">{children}</dd>
+      <dd className="font-medium break-words">{children}</dd>
     </div>
   );
 }
@@ -28,13 +30,30 @@ function Timeline({ request }) {
   const steps = [...request.statusHistory, ...upcoming.map((status) => ({ status }))];
 
   return (
-    <ol className="space-y-3 border-l pl-4">
-      {steps.map((step, index) => (
-        <li key={`${step.status}-${index}`} className={step.at ? "" : "text-muted-foreground"}>
-          <p className={step.at ? "font-medium" : ""}>{step.status.replaceAll("_", " ")}</p>
-          <p className="text-xs">{step.at ? formatDate(step.at) : "Not yet"}</p>
-        </li>
-      ))}
+    <ol>
+      {steps.map((step, index) => {
+        const isStop = ["REJECTED", "CANCELLED"].includes(step.status);
+        const dot = !step.at
+          ? "border-input bg-card"
+          : isStop
+            ? "border-destructive bg-destructive text-white"
+            : "border-success bg-success text-success-foreground";
+
+        return (
+          <li key={`${step.status}-${index}`} className="relative flex gap-3 pb-5 last:pb-0">
+            {index < steps.length - 1 && (
+              <span aria-hidden="true" className="absolute top-6 bottom-0 left-3 w-px bg-input" />
+            )}
+            <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${dot}`}>
+              {step.at && !isStop && <Check className="size-3.5" />}
+            </span>
+            <div className={step.at ? "" : "text-muted-foreground"}>
+              <p className={step.at ? "font-medium" : ""}>{step.status.replaceAll("_", " ")}</p>
+              <p className="text-xs text-muted-foreground">{step.at ? formatDate(step.at) : "Not yet"}</p>
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -115,27 +134,34 @@ export default function RequestDetailsPage() {
     setReloadCount(reloadCount + 1);
   }
 
-  if (!result) return <div className="h-64 animate-pulse rounded-md bg-muted" />;
+  if (!result) {
+    return (
+      <div className="space-y-4">
+        <div className="h-10 w-64 max-w-full animate-pulse rounded-lg bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+      </div>
+    );
+  }
   if (result.error) {
     return <p className="text-destructive" role="alert">{result.error}</p>;
   }
 
   const { request } = result;
   const operator = request.operatorId;
+  const canPay = request.status === "AWAITING_PAYMENT" && request.paymentStatus !== "PAID";
 
   return (
-    <main className="space-y-6 text-sm">
-      <Link href="/dashboard/requests" className="underline">
+    <main className="space-y-4 text-sm">
+      <Link href="/dashboard/requests" className="inline-flex items-center gap-1 font-medium text-primary">
+        <ArrowLeft className="size-4" />
         Back to my requests
       </Link>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold break-all">{request.requestNumber}</h1>
-        {request.status === "AWAITING_PAYMENT" && request.paymentStatus !== "PAID" && (
-          <Button onClick={handlePay} disabled={isPaying}>
-            {isPaying ? "Opening payment..." : `Pay Now ${formatMoney(request.finalFee)}`}
-          </Button>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold break-all">{request.requestNumber}</h1>
+          <StatusBadge status={request.status} />
+        </div>
         {CANCELLABLE.includes(request.status) && (
           <Button variant="outline" onClick={() => setConfirming(true)}>
             Cancel request
@@ -143,79 +169,110 @@ export default function RequestDetailsPage() {
         )}
       </div>
 
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status" className="rounded-xl border bg-muted/50 p-3">{message}</p>}
       {request.paymentStatus === "FAILED" && (
-        <p className="text-destructive">Your last payment session expired. You can pay again.</p>
+        <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-destructive">
+          Your last payment session expired. You can pay again.
+        </p>
       )}
 
-      <dl className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
-        <Info label="Collection status"><StatusBadge status={request.status} /></Info>
-        <Info label="Payment status"><StatusBadge status={request.paymentStatus} /></Info>
-        <Info label="Pickup address">
-          {request.address}
-          {request.areaId && `, ${request.areaId.name}, ${request.areaId.city}`}
-        </Info>
-        <Info label="Preferred pickup">
-          {formatDate(request.preferredDate)}, {request.preferredSlot}
-        </Info>
-        <Info label="Scheduled pickup">
-          {request.scheduledDate
-            ? `${formatDate(request.scheduledDate)}, ${request.scheduledSlot}`
-            : "Not scheduled yet"}
-        </Info>
-        <Info label="Assigned operator">
-          {operator ? `${operator.name} (${operator.phone || "no phone"})` : "Not assigned yet"}
-        </Info>
-        <Info label="Estimated fee">{formatMoney(request.estimatedFee)}</Info>
-        <Info label="Final fee">{formatMoney(request.finalFee)}</Info>
-        <Info label="Your instructions">{request.instructions || "None"}</Info>
-        <Info label="Collection notes">{request.collectionNotes || "None"}</Info>
-        {request.rejectionReason && (
-          <Info label="Rejection reason">{request.rejectionReason}</Info>
-        )}
-        {request.proofImage && (
-          <Info label="Collection proof">
-            <a href={request.proofImage} target="_blank" rel="noreferrer" className="underline">
-              View image
-            </a>
+      {/* Fees and payment */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 sm:p-5 ${
+          canPay ? "border-primary/40 bg-primary/5" : "bg-card"
+        }`}
+      >
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          <Info label="Estimated fee">{formatMoney(request.estimatedFee)}</Info>
+          <Info label="Final fee">
+            <span className="text-lg font-bold text-primary">{formatMoney(request.finalFee)}</span>
           </Info>
+          <Info label="Payment status"><StatusBadge status={request.paymentStatus} /></Info>
+        </dl>
+        {canPay && (
+          <Button size="lg" onClick={handlePay} disabled={isPaying}>
+            {isPaying ? "Opening payment..." : `Pay Now ${formatMoney(request.finalFee)}`}
+          </Button>
         )}
-      </dl>
+      </div>
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Waste and recycling summary</h2>
-        <RecyclingSummary request={request} />
-        {request.items.map((item) => (
-          <div key={item._id} className="rounded-md border p-4">
-            <p className="font-medium">{item.categoryName}</p>
-            <p>
-              Estimated: {item.estimatedWeight} kg · Actual:{" "}
-              {item.actualWeight != null ? `${item.actualWeight} kg` : "Not recorded"}
-            </p>
-            <p>Price: ৳{item.pricePerKg} per kg</p>
-            {item.description && <p className="break-words">{item.description}</p>}
-            {item.image && (
-              <a href={item.image} target="_blank" rel="noreferrer" className="underline">
-                View waste image
-              </a>
-            )}
-            {request.status === "COMPLETED" ? (
-              <p className="break-words">
-                Recyclable: {item.recyclableWeight} kg · Non-recyclable: {item.nonRecyclableWeight} kg
-                {item.recyclingCenterId && ` · ${item.recyclingCenterId.name}`}
-                {item.processingNotes && ` · ${item.processingNotes}`}
-              </p>
-            ) : (
-              <p className="text-muted-foreground">Recycling details appear after completion</p>
-            )}
-          </div>
-        ))}
-      </section>
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          <section className={CARD}>
+            <h2 className="mb-4 text-lg font-semibold">Pickup details</h2>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Info label="Pickup address">
+                {request.address}
+                {request.areaId && `, ${request.areaId.name}, ${request.areaId.city}`}
+              </Info>
+              <Info label="Preferred pickup">
+                {formatDate(request.preferredDate)}, {request.preferredSlot}
+              </Info>
+              <Info label="Scheduled pickup">
+                {request.scheduledDate
+                  ? `${formatDate(request.scheduledDate)}, ${request.scheduledSlot}`
+                  : "Not scheduled yet"}
+              </Info>
+              <Info label="Assigned operator">
+                {operator ? `${operator.name} (${operator.phone || "no phone"})` : "Not assigned yet"}
+              </Info>
+              <Info label="Your instructions">{request.instructions || "None"}</Info>
+              <Info label="Collection notes">{request.collectionNotes || "None"}</Info>
+              {request.rejectionReason && (
+                <Info label="Rejection reason">{request.rejectionReason}</Info>
+              )}
+              {request.proofImage && (
+                <Info label="Collection proof">
+                  <a href={request.proofImage} target="_blank" rel="noreferrer" className="underline">
+                    View image
+                  </a>
+                </Info>
+              )}
+            </dl>
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Progress</h2>
-        <Timeline request={request} />
-      </section>
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold">Waste and recycling summary</h2>
+            <RecyclingSummary request={request} />
+            {request.items.map((item) => (
+              <div key={item._id} className={`${CARD} space-y-2`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-semibold break-words">{item.categoryName}</p>
+                  <p className="text-muted-foreground">৳{item.pricePerKg} per kg</p>
+                </div>
+                <dl className="grid grid-cols-2 gap-4">
+                  <Info label="Estimated weight">{item.estimatedWeight} kg</Info>
+                  <Info label="Actual weight">
+                    {item.actualWeight != null ? `${item.actualWeight} kg` : "Not recorded"}
+                  </Info>
+                </dl>
+                {item.description && <p className="break-words">{item.description}</p>}
+                {item.image && (
+                  <a href={item.image} target="_blank" rel="noreferrer" className="inline-block underline">
+                    View waste image
+                  </a>
+                )}
+                {request.status === "COMPLETED" ? (
+                  <p className="border-t pt-2 break-words">
+                    Recyclable: {item.recyclableWeight} kg · Non-recyclable: {item.nonRecyclableWeight} kg
+                    {item.recyclingCenterId && ` · ${item.recyclingCenterId.name}`}
+                    {item.processingNotes && ` · ${item.processingNotes}`}
+                  </p>
+                ) : (
+                  <p className="border-t pt-2 text-muted-foreground">
+                    Recycling details appear after completion
+                  </p>
+                )}
+              </div>
+            ))}
+          </section>
+        </div>
+
+        <section className={CARD}>
+          <h2 className="mb-4 text-lg font-semibold">Progress</h2>
+          <Timeline request={request} />
+        </section>
+      </div>
 
       <ConfirmDialog
         open={confirming}
