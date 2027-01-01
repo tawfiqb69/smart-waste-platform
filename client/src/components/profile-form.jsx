@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 export default function ProfileForm() {
   const { data: session, isPending } = authClient.useSession();
 
-  if (isPending) return <div className="h-64 max-w-md animate-pulse rounded-md bg-muted" />;
+  if (isPending) return <div className="h-96 max-w-2xl animate-pulse rounded-xl bg-muted" />;
   if (!session) return <p className="text-muted-foreground">Please log in again.</p>;
 
   return <ProfileFields user={session.user} />;
@@ -62,45 +62,50 @@ function ProfileFields({ user }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-md space-y-4">
-      <div>
-        <p className="text-sm font-medium">Email</p>
-        <p className="text-sm text-muted-foreground break-all">{user.email}</p>
+    <form onSubmit={handleSubmit} className="max-w-2xl overflow-hidden rounded-xl border bg-card">
+      <div className="border-b bg-muted/50 px-4 py-4 sm:px-6">
+        <p className="text-sm text-muted-foreground">Email (cannot be changed)</p>
+        <p className="font-medium break-all">{user.email}</p>
       </div>
 
-      <FormField
-        label="Full name"
-        name="name"
-        value={form.name}
-        onChange={(e) => setField("name", e.target.value)}
-        error={errors.name}
-      />
-      <FormField
-        label="Phone number"
-        name="phone"
-        placeholder="01XXXXXXXXX"
-        value={form.phone}
-        onChange={(e) => setField("phone", e.target.value)}
-        error={errors.phone}
-      />
-      <ImageUpload
-        label="Profile photo (optional)"
-        value={form.image}
-        onChange={(url) => setField("image", url)}
-      />
+      <div className="space-y-4 p-4 sm:p-6">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField
+            label="Full name"
+            name="name"
+            value={form.name}
+            onChange={(e) => setField("name", e.target.value)}
+            error={errors.name}
+          />
+          <FormField
+            label="Phone number"
+            name="phone"
+            placeholder="01XXXXXXXXX"
+            value={form.phone}
+            onChange={(e) => setField("phone", e.target.value)}
+            error={errors.phone}
+          />
+        </div>
 
-      {message.text && (
-        <p
-          className={message.type === "error" ? "text-sm text-destructive" : "text-sm text-emerald-600"}
-          role="status"
-        >
-          {message.text}
-        </p>
-      )}
+        <ImageUpload
+          label="Profile photo (optional)"
+          value={form.image}
+          onChange={(url) => setField("image", url)}
+        />
 
-      <Button type="submit" disabled={isSaving}>
-        {isSaving ? "Saving..." : "Save changes"}
-      </Button>
+        {message.text && (
+          <p
+            className={message.type === "error" ? "text-sm text-destructive" : "text-sm text-success"}
+            role="status"
+          >
+            {message.text}
+          </p>
+        )}
+
+        <Button type="submit" size="lg" disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save changes"}
+        </Button>
+      </div>
     </form>
   );
 }
