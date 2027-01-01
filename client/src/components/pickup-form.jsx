@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Check, CircleCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { requestSchema, TIME_SLOTS, todayInDhaka } from "@/lib/request-schema";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import FormField from "@/components/form-field";
 import ImageUpload from "@/components/image-upload";
@@ -20,7 +21,7 @@ const EMPTY_PICKUP = {
   preferredSlot: "",
   instructions: "",
 };
-const FIELD_CLASS = "w-full rounded-md border bg-background px-3 py-2 text-sm";
+const FIELD_CLASS = "select-field w-full";
 
 function ErrorText({ message }) {
   if (!message) return null;
@@ -172,22 +173,30 @@ export default function PickupForm() {
   }
 
   if (isPending || isLoading) {
-    return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
+    return (
+      <div className="space-y-4">
+        <div className="h-14 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+      </div>
+    );
   }
   if (loadError) return <ErrorText message={loadError} />;
   if (session?.user && !session.user.phone) return <PhoneForm />;
 
   if (created) {
     return (
-      <div className="space-y-3 rounded-lg border p-6">
-        <h2 className="text-lg font-semibold">Request submitted</h2>
+      <div className="mx-auto max-w-md space-y-3 rounded-2xl border bg-card p-8 text-center">
+        <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success/10 text-success">
+          <CircleCheck className="size-8" />
+        </span>
+        <h2 className="text-xl font-semibold">Request submitted</h2>
         <p>
           Request number: <strong className="break-all">{created.requestNumber}</strong>
         </p>
-        <p>Estimated fee: ৳{created.estimatedFee.toFixed(2)}</p>
-        <div className="flex flex-wrap gap-3">
+        <p className="text-muted-foreground">Estimated fee: ৳{created.estimatedFee.toFixed(2)}</p>
+        <div className="flex flex-wrap justify-center gap-2 pt-3">
           <Button onClick={reset}>New request</Button>
-          <Link href="/dashboard" className="self-center text-sm underline">
+          <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
             Go to dashboard
           </Link>
         </div>
@@ -196,20 +205,35 @@ export default function PickupForm() {
   }
 
   if (categories.length === 0 || areas.length === 0) {
-    return <p>Pickup is not available right now. Please try again later.</p>;
+    return (
+      <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">
+        Pickup is not available right now. Please try again later.
+      </p>
+    );
   }
 
   return (
     <div className="space-y-6">
-      <ol className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm">
+      <ol className="grid grid-cols-4 rounded-xl border bg-card py-3 text-center text-xs sm:text-sm">
         {STEPS.map((name, index) => (
           <li
             key={name}
             aria-current={index === step ? "step" : undefined}
-            className={`border-b-4 pb-2 ${
-              index <= step ? "border-primary font-medium" : "border-muted text-muted-foreground"
+            className={`flex flex-col items-center gap-1 ${
+              index <= step ? "font-medium" : "text-muted-foreground"
             }`}
           >
+            <span
+              className={`flex size-8 items-center justify-center rounded-full border-2 ${
+                index < step
+                  ? "border-success bg-success text-success-foreground"
+                  : index === step
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input"
+              }`}
+            >
+              {index < step ? <Check className="size-4" /> : index + 1}
+            </span>
             {name}
           </li>
         ))}
@@ -220,67 +244,76 @@ export default function PickupForm() {
           {categories.map((c) => (
             <label
               key={c._id}
-              className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 ${
-                selected.includes(c._id) ? "border-primary bg-muted" : ""
+              className={`flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-card transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${
+                selected.includes(c._id) ? "border-primary" : "border-border hover:border-input"
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.image} alt={c.name} className="h-32 w-full rounded-md object-cover" />
-              <span className="flex items-center gap-2 font-medium">
+              <img src={c.image} alt={c.name} className="aspect-[4/3] w-full object-cover" />
+              <span className="flex items-start justify-between gap-2 p-3">
+                <span className="min-w-0">
+                  <span className="block font-medium break-words">{c.name}</span>
+                  <span className="text-sm text-muted-foreground">৳{c.pricePerKg} per kg</span>
+                </span>
                 <input
                   type="checkbox"
+                  className="mt-1 size-5 shrink-0 accent-primary"
                   checked={selected.includes(c._id)}
                   onChange={() => toggle(c._id)}
                 />
-                {c.name}
               </span>
-              <span className="text-sm text-muted-foreground">৳{c.pricePerKg} per kg</span>
             </label>
           ))}
         </div>
       )}
 
-      {step === 1 &&
-        chosen.map((c) => (
-          <div key={c._id} className="space-y-3 rounded-lg border p-4">
-            <h2 className="font-semibold">{c.name}</h2>
-            <FormField
-              label="Estimated weight (kg)"
-              name={`weight-${c._id}`}
-              type="number"
-              min="0.1"
-              max="1000"
-              step="0.1"
-              value={detailOf(c._id).weight}
-              onChange={(e) => setDetail(c._id, "weight", e.target.value)}
-              error={
-                errors[`${c._id}-estimatedWeight`]
-                  ? { message: errors[`${c._id}-estimatedWeight`] }
-                  : undefined
-              }
-            />
-            <FormField
-              label="Description (optional)"
-              name={`description-${c._id}`}
-              maxLength={300}
-              value={detailOf(c._id).description}
-              onChange={(e) => setDetail(c._id, "description", e.target.value)}
-            />
-            <ImageUpload
-              label="Waste image (optional)"
-              value={detailOf(c._id).image}
-              onChange={(url) => setDetail(c._id, "image", url)}
-            />
-            {detailOf(c._id).image && (
-              <Button variant="outline" onClick={() => setDetail(c._id, "image", "")}>
-                Remove image
-              </Button>
-            )}
-          </div>
-        ))}
+      {step === 1 && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {chosen.map((c) => (
+            <div key={c._id} className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold break-words">{c.name}</h2>
+                <span className="text-sm text-muted-foreground">৳{c.pricePerKg} per kg</span>
+              </div>
+              <FormField
+                label="Estimated weight (kg)"
+                name={`weight-${c._id}`}
+                type="number"
+                min="0.1"
+                max="1000"
+                step="0.1"
+                value={detailOf(c._id).weight}
+                onChange={(e) => setDetail(c._id, "weight", e.target.value)}
+                error={
+                  errors[`${c._id}-estimatedWeight`]
+                    ? { message: errors[`${c._id}-estimatedWeight`] }
+                    : undefined
+                }
+              />
+              <FormField
+                label="Description (optional)"
+                name={`description-${c._id}`}
+                maxLength={300}
+                value={detailOf(c._id).description}
+                onChange={(e) => setDetail(c._id, "description", e.target.value)}
+              />
+              <ImageUpload
+                label="Waste image (optional)"
+                value={detailOf(c._id).image}
+                onChange={(url) => setDetail(c._id, "image", url)}
+              />
+              {detailOf(c._id).image && (
+                <Button variant="outline" onClick={() => setDetail(c._id, "image", "")}>
+                  Remove image
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {step === 2 && (
-        <div className="max-w-xl space-y-4">
+        <div className="max-w-2xl space-y-4 rounded-xl border bg-card p-4 sm:p-6">
           <div className="space-y-2">
             <Label htmlFor="areaId">Service area</Label>
             <select
@@ -307,32 +340,35 @@ export default function PickupForm() {
             onChange={(e) => setField("address", e.target.value)}
             error={errors.address ? { message: errors.address } : undefined}
           />
-          <FormField
-            label="Preferred date"
-            name="preferredDate"
-            type="date"
-            min={todayInDhaka()}
-            value={pickup.preferredDate}
-            onChange={(e) => setField("preferredDate", e.target.value)}
-            error={errors.preferredDate ? { message: errors.preferredDate } : undefined}
-          />
 
-          <div className="space-y-2">
-            <Label htmlFor="preferredSlot">Time slot</Label>
-            <select
-              id="preferredSlot"
-              className={FIELD_CLASS}
-              value={pickup.preferredSlot}
-              onChange={(e) => setField("preferredSlot", e.target.value)}
-            >
-              <option value="">Select a time slot</option>
-              {TIME_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
-              ))}
-            </select>
-            <ErrorText message={errors.preferredSlot} />
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <FormField
+              label="Preferred date"
+              name="preferredDate"
+              type="date"
+              min={todayInDhaka()}
+              value={pickup.preferredDate}
+              onChange={(e) => setField("preferredDate", e.target.value)}
+              error={errors.preferredDate ? { message: errors.preferredDate } : undefined}
+            />
+
+            <div className="space-y-2">
+              <Label htmlFor="preferredSlot">Time slot</Label>
+              <select
+                id="preferredSlot"
+                className={FIELD_CLASS}
+                value={pickup.preferredSlot}
+                onChange={(e) => setField("preferredSlot", e.target.value)}
+              >
+                <option value="">Select a time slot</option>
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
+              <ErrorText message={errors.preferredSlot} />
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -350,27 +386,39 @@ export default function PickupForm() {
       )}
 
       {step === 3 && (
-        <div className="space-y-4 rounded-lg border p-4 text-sm">
-          <ul className="divide-y">
+        <div className="max-w-2xl overflow-hidden rounded-xl border bg-card text-sm">
+          <ul className="divide-y px-4">
             {chosen.map((c) => (
-              <li key={c._id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>
-                  {c.name}: {detailOf(c._id).weight} kg × ৳{c.pricePerKg}
+              <li key={c._id} className="flex flex-wrap justify-between gap-2 py-3">
+                <span className="min-w-0 break-words">
+                  <span className="font-medium">{c.name}</span>
+                  <span className="block text-muted-foreground">
+                    {detailOf(c._id).weight} kg × ৳{c.pricePerKg}
+                  </span>
                 </span>
-                <span>৳{(Number(detailOf(c._id).weight) * c.pricePerKg).toFixed(2)}</span>
+                <span className="font-medium">
+                  ৳{(Number(detailOf(c._id).weight) * c.pricePerKg).toFixed(2)}
+                </span>
               </li>
             ))}
           </ul>
-          <p className="text-base font-semibold">Estimated fee: ৳{estimate.toFixed(2)}</p>
-          <p className="break-words">
-            Address: {pickup.address}, {area?.name}, {area?.city}
-          </p>
-          <p>
-            Date and time: {pickup.preferredDate}, {pickup.preferredSlot}
-          </p>
-          <p className="text-muted-foreground">
-            The final fee is based on the actual weight recorded at collection.
-          </p>
+          <div className="flex flex-wrap justify-between gap-2 border-y bg-muted/50 px-4 py-3 text-base font-semibold">
+            <span>Estimated fee</span>
+            <span className="text-primary">৳{estimate.toFixed(2)}</span>
+          </div>
+          <div className="space-y-2 p-4">
+            <p className="break-words">
+              <span className="font-medium">Address: </span>
+              {pickup.address}, {area?.name}, {area?.city}
+            </p>
+            <p>
+              <span className="font-medium">Date and time: </span>
+              {pickup.preferredDate}, {pickup.preferredSlot}
+            </p>
+            <p className="text-muted-foreground">
+              The final fee is based on the actual weight recorded at collection.
+            </p>
+          </div>
         </div>
       )}
 
@@ -379,14 +427,14 @@ export default function PickupForm() {
         <ErrorText message="Please fix the errors above" />
       )}
 
-      <div className="flex justify-between gap-3">
-        <Button variant="outline" onClick={goBack} disabled={step === 0 || isSubmitting}>
+      <div className="flex justify-between gap-3 border-t pt-4">
+        <Button variant="outline" size="lg" onClick={goBack} disabled={step === 0 || isSubmitting}>
           Back
         </Button>
         {step < 3 ? (
-          <Button onClick={goNext}>Next</Button>
+          <Button size="lg" onClick={goNext}>Next</Button>
         ) : (
-          <Button onClick={handleSubmit} disabled={isSubmitting}>
+          <Button size="lg" onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting ? "Submitting..." : "Submit request"}
           </Button>
         )}
