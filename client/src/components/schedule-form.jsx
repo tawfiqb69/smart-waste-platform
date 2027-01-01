@@ -37,12 +37,12 @@ export default function ScheduleForm({ request, onSaved }) {
   }
 
   if (request.status !== "APPROVED") {
-    return message ? <p role="status">{message}</p> : null;
+    return message ? <p className="text-success" role="status">{message}</p> : null;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-md border p-4">
-      <h2 className="text-lg font-semibold">Confirm pickup schedule</h2>
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border bg-card p-4">
+      <h2 className="text-base font-semibold">Confirm pickup schedule</h2>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
@@ -60,7 +60,7 @@ export default function ScheduleForm({ request, onSaved }) {
           <Label htmlFor="pickup-slot">Time slot</Label>
           <select
             id="pickup-slot"
-            className="w-full rounded-md border bg-background px-2 py-1.5"
+            className="select-field w-full"
             required
             value={slot}
             onChange={(event) => setSlot(event.target.value)}
@@ -74,9 +74,10 @@ export default function ScheduleForm({ request, onSaved }) {
         </div>
       </div>
 
-      {message && <p role="status">{message}</p>}
+      {/* A message shown inside the form is always an error */}
+      {message && <p className="text-destructive" role="alert">{message}</p>}
 
-      <Button type="submit" disabled={isSaving}>
+      <Button type="submit" className="w-full sm:w-auto" disabled={isSaving}>
         {isSaving ? "Saving..." : "Save schedule"}
       </Button>
     </form>

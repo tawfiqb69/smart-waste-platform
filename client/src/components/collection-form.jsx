@@ -21,18 +21,28 @@ export default function CollectionForm({ request, onSaved }) {
   // Already collected: show what was recorded.
   if (request.collectedAt) {
     return (
-      <section className="space-y-1 rounded-md border p-4 break-words">
-        <h2 className="text-lg font-semibold">Collection record</h2>
-        <p>Collected on: {formatDate(request.collectedAt)}</p>
-        {request.items.map((item) => (
-          <p key={item._id}>
-            {item.categoryName}: {item.actualWeight} kg
-          </p>
-        ))}
-        <p className="font-medium">Final fee: {formatMoney(request.finalFee)}</p>
+      <section className="space-y-3 rounded-xl border bg-card p-4 break-words">
+        <div>
+          <h2 className="text-base font-semibold">Collection record</h2>
+          <p className="text-muted-foreground">Collected on {formatDate(request.collectedAt)}</p>
+        </div>
+
+        <ul className="divide-y">
+          {request.items.map((item) => (
+            <li key={item._id} className="flex justify-between gap-3 py-2">
+              <span className="min-w-0">{item.categoryName}</span>
+              <span className="shrink-0 font-medium">{item.actualWeight} kg</span>
+            </li>
+          ))}
+        </ul>
+
+        <p className="flex justify-between gap-3 border-t pt-3 text-base font-semibold">
+          <span>Final fee</span>
+          <span>{formatMoney(request.finalFee)}</span>
+        </p>
         <p>Notes: {request.collectionNotes || "None"}</p>
         {request.proofImage && (
-          <a href={request.proofImage} target="_blank" rel="noreferrer" className="underline">
+          <a href={request.proofImage} target="_blank" rel="noreferrer" className="text-primary underline">
             View proof image
           </a>
         )}
@@ -76,30 +86,33 @@ export default function CollectionForm({ request, onSaved }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-md border p-4">
-      <h2 className="text-lg font-semibold">Record collection</h2>
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border bg-card p-4">
+      <h2 className="text-base font-semibold">Record collection</h2>
 
-      {request.items.map((item) => (
-        <div key={item._id} className="space-y-1">
-          <Label htmlFor={item._id}>{item.categoryName}: actual weight (kg)</Label>
-          <Input
-            id={item._id}
-            type="number"
-            min="0"
-            max="5000"
-            step="0.01"
-            required
-            value={weights[item._id] ?? ""}
-            onChange={(event) => setWeights({ ...weights, [item._id]: event.target.value })}
-          />
-        </div>
-      ))}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {request.items.map((item) => (
+          <div key={item._id} className="min-w-0 space-y-1">
+            <Label htmlFor={item._id}>{item.categoryName}: actual weight (kg)</Label>
+            <Input
+              id={item._id}
+              type="number"
+              min="0"
+              max="5000"
+              step="0.01"
+              required
+              value={weights[item._id] ?? ""}
+              onChange={(event) => setWeights({ ...weights, [item._id]: event.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">Estimated: {item.estimatedWeight} kg</p>
+          </div>
+        ))}
+      </div>
 
       <div className="space-y-1">
         <Label htmlFor="collection-notes">Notes (optional)</Label>
         <textarea
           id="collection-notes"
-          className="w-full rounded-md border bg-background px-2 py-1.5"
+          className="w-full rounded-lg border bg-background px-3 py-2"
           rows={3}
           maxLength={500}
           value={notes}
@@ -121,7 +134,7 @@ export default function CollectionForm({ request, onSaved }) {
 
       {message && <p className="text-destructive" role="alert">{message}</p>}
 
-      <Button type="submit" disabled={isSaving || isUploading}>
+      <Button type="submit" className="w-full sm:w-auto" disabled={isSaving || isUploading}>
         {isSaving ? "Saving..." : "Submit collection"}
       </Button>
 
