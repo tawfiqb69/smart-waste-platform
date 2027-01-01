@@ -2,38 +2,42 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import Pagination from "@/components/pagination";
 import StatusBadge from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-const SELECT_CLASS = "h-9 rounded-md border bg-background px-2 text-sm";
 
 function Details({ payment }) {
   const rows = [
     ["Request number", payment.requestId?.requestNumber || "—"],
     ["Transaction ID", payment.transactionId || "—"],
-    ["Amount", formatMoney(payment.amount)],
-    ["Method", payment.method],
+    ["Method", <span key="method" className="capitalize">{payment.method}</span>],
     ["Date", formatDate(payment.paidAt || payment.createdAt)],
-    ["Status", <StatusBadge key="status" status={payment.status} />],
   ];
 
   return (
-    <div className="space-y-3 text-sm">
-      <dl className="space-y-2">
+    <div className="space-y-4 text-sm">
+      <div className="rounded-xl bg-muted/60 p-4 text-center">
+        <p className="mb-2 text-2xl font-bold">{formatMoney(payment.amount)}</p>
+        <StatusBadge status={payment.status} />
+      </div>
+      <dl className="divide-y">
         {rows.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} className="flex flex-wrap justify-between gap-2 py-2">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="break-all">{value}</dd>
+            <dd className="min-w-0 font-medium break-all">{value}</dd>
           </div>
         ))}
       </dl>
       {payment.requestId && (
-        <Link href={`/dashboard/requests/${payment.requestId._id}`} className="underline">
+        <Link
+          href={`/dashboard/requests/${payment.requestId._id}`}
+          className={buttonVariants({ className: "w-full" })}
+        >
           View request
         </Link>
       )}
@@ -97,19 +101,27 @@ export default function PaymentsPage() {
 
   return (
     <main className="space-y-4 text-sm">
-      <h1 className="text-2xl font-semibold">Payment history</h1>
+      <div>
+        <h1 className="text-2xl font-bold">Payment history</h1>
+        <p className="text-muted-foreground">Your collection fee payments.</p>
+      </div>
 
-      <form onSubmit={handleSearch} className="flex flex-wrap gap-2">
-        <Input
-          className="w-full sm:w-64"
-          placeholder="Request no. or transaction ID"
-          aria-label="Search payments"
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
-        />
-        <Button type="submit">Search</Button>
+      <form onSubmit={handleSearch} className="flex flex-wrap gap-2 rounded-xl border bg-card p-3">
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Input
+            className="min-w-0 sm:w-64"
+            placeholder="Request no. or transaction ID"
+            aria-label="Search payments"
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+          />
+          <Button type="submit" variant="outline">
+            <Search className="size-4" />
+            Search
+          </Button>
+        </div>
         <select
-          className={SELECT_CLASS}
+          className="select-field sm:ml-auto"
           aria-label="Filter by status"
           value={filters.status}
           onChange={(event) => change({ status: event.target.value })}
@@ -120,7 +132,7 @@ export default function PaymentsPage() {
           <option value="FAILED">Failed</option>
         </select>
         <select
-          className={SELECT_CLASS}
+          className="select-field"
           aria-label="Sort by date"
           value={filters.sort}
           onChange={(event) => change({ sort: event.target.value })}
@@ -131,42 +143,70 @@ export default function PaymentsPage() {
       </form>
 
       {!result || (isLoading && result.error) ? (
-        <div className="h-64 animate-pulse rounded-md bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
       ) : result.error ? (
         <p className="text-destructive" role="alert">{result.error}</p>
       ) : result.data.length === 0 ? (
-        <p className="text-muted-foreground">No payments found.</p>
+        <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
+          No payments found.
+        </p>
       ) : (
         <>
-          <div className={`overflow-x-auto rounded-md border ${isLoading ? "opacity-50" : ""}`}>
-            <table className="w-full whitespace-nowrap text-left">
-              <thead className="border-b">
-                <tr>
-                  {["Request", "Transaction ID", "Amount", "Method", "Date", "Status", ""].map(
-                    (heading) => (
-                      <th key={heading} className="p-3 font-medium">{heading}</th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.map((payment) => (
-                  <tr key={payment._id} className="border-b last:border-0">
-                    <td className="p-3">{payment.requestId?.requestNumber || "—"}</td>
-                    <td className="p-3">{payment.transactionId || "—"}</td>
-                    <td className="p-3">{formatMoney(payment.amount)}</td>
-                    <td className="p-3 capitalize">{payment.method}</td>
-                    <td className="p-3">{formatDate(payment.paidAt || payment.createdAt)}</td>
-                    <td className="p-3"><StatusBadge status={payment.status} /></td>
-                    <td className="p-3">
-                      <Button variant="outline" onClick={() => openDetails(payment._id)}>
-                        View Details
-                      </Button>
-                    </td>
+          <div className={isLoading ? "opacity-50" : ""}>
+            {/* Cards for phones, tablets and narrow desktops */}
+            <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
+              {result.data.map((payment) => (
+                <li key={payment._id} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-lg font-bold">{formatMoney(payment.amount)}</p>
+                    <StatusBadge status={payment.status} />
+                  </div>
+                  <p className="font-medium break-all">{payment.requestId?.requestNumber || "—"}</p>
+                  <p className="break-all text-muted-foreground">
+                    Transaction: {payment.transactionId || "—"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    <span className="capitalize">{payment.method}</span> ·{" "}
+                    {formatDate(payment.paidAt || payment.createdAt)}
+                  </p>
+                  <Button variant="outline" className="mt-auto" onClick={() => openDetails(payment._id)}>
+                    View Details
+                  </Button>
+                </li>
+              ))}
+            </ul>
+
+            {/* Table for wide screens */}
+            <div className="table-card hidden xl:block">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    {["Request", "Transaction ID", "Amount", "Method", "Date", "Status", "Action"].map(
+                      (heading) => (
+                        <th key={heading}>{heading}</th>
+                      ),
+                    )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {result.data.map((payment) => (
+                    <tr key={payment._id}>
+                      <td className="break-all">{payment.requestId?.requestNumber || "—"}</td>
+                      <td className="break-all">{payment.transactionId || "—"}</td>
+                      <td className="font-medium">{formatMoney(payment.amount)}</td>
+                      <td className="capitalize">{payment.method}</td>
+                      <td>{formatDate(payment.paidAt || payment.createdAt)}</td>
+                      <td><StatusBadge status={payment.status} /></td>
+                      <td>
+                        <Button variant="outline" onClick={() => openDetails(payment._id)}>
+                          Details
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
           <Pagination
             page={result.meta.page}
@@ -187,7 +227,7 @@ export default function PaymentsPage() {
           ) : detail?.payment ? (
             <Details payment={detail.payment} />
           ) : (
-            <div className="h-40 animate-pulse rounded-md bg-muted" />
+            <div className="h-40 animate-pulse rounded-xl bg-muted" />
           )}
         </DialogContent>
       </Dialog>
