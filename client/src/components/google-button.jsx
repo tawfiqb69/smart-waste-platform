@@ -43,11 +43,16 @@ function GoogleButtonContent() {
   }
 
   return (
-    <div className="mt-4 space-y-2">
-      <Button type="button" variant="outline" className="w-full" onClick={handleClick} disabled={isLoading}>
+    <div className="mt-4 space-y-4">
+      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        or
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleClick} disabled={isLoading}>
         {isLoading ? "Opening Google..." : "Continue with Google"}
       </Button>
-      {errorText && <p className="text-sm text-red-600">{errorText}</p>}
+      {errorText && <p role="alert" className="text-sm text-destructive">{errorText}</p>}
     </div>
   );
 }

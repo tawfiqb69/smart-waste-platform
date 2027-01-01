@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { CircleX } from "lucide-react";
+import StatusScreen from "@/components/status-screen";
+import { buttonVariants } from "@/components/ui/button";
 
 export default async function PaymentCancelPage({ searchParams }) {
   const { request_id: requestId } = await searchParams;
@@ -7,12 +10,12 @@ export default async function PaymentCancelPage({ searchParams }) {
     : "/dashboard/requests";
 
   return (
-    <main className="mx-auto max-w-md space-y-4 px-4 py-16 text-center">
-      <h1 className="text-2xl font-semibold">Payment cancelled</h1>
-      <p>The payment was not completed. You can try again from your request.</p>
-      <Link href={href} className="underline">
-        Back to request
-      </Link>
-    </main>
+    <StatusScreen
+      icon={CircleX}
+      title="Payment cancelled"
+      message="The payment was not completed. You can try again from your request."
+    >
+      <Link href={href} className={buttonVariants()}>Back to request</Link>
+    </StatusScreen>
   );
 }

@@ -3,11 +3,15 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import StatusScreen from "@/components/status-screen";
 import { apiFetch } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
-const Loading = () => <p className="animate-pulse text-center">Checking your payment...</p>;
+const Loading = () => (
+  <StatusScreen icon={LoaderCircle} spin title="Checking your payment" message="Please wait a moment." />
+);
 
 function PaymentResult() {
   const sessionId = useSearchParams().get("session_id");
@@ -39,43 +43,54 @@ function PaymentResult() {
     setTryCount(tryCount + 1);
   }
 
-  if (!sessionId) return <p className="text-center">No payment to check.</p>;
+  if (!sessionId) {
+    return (
+      <StatusScreen icon={CircleAlert} title="No payment to check" message="Open your requests to see their payment status.">
+        <Link href="/dashboard/requests" className={buttonVariants()}>My requests</Link>
+      </StatusScreen>
+    );
+  }
+
   if (!result) return <Loading />;
 
+  const link = (
+    <Link
+      href={result.requestId ? `/dashboard/requests/${result.requestId}` : "/dashboard/requests"}
+      className={buttonVariants({ variant: result.paid ? "default" : "outline" })}
+    >
+      {result.requestId ? "View request" : "My requests"}
+    </Link>
+  );
+
+  if (result.paid) {
+    return (
+      <StatusScreen
+        icon={CircleCheck}
+        success
+        title="Payment successful"
+        message={`${formatMoney(result.amount)} paid for ${result.requestNumber}`}
+      >
+        {link}
+      </StatusScreen>
+    );
+  }
+
   return (
-    <div className="space-y-4 text-center">
-      {result.paid ? (
-        <>
-          <h1 className="text-2xl font-semibold text-emerald-600">Payment successful</h1>
-          <p>
-            {formatMoney(result.amount)} paid for {result.requestNumber}
-          </p>
-        </>
-      ) : (
-        <>
-          <h1 className="text-2xl font-semibold">Payment not confirmed</h1>
-          <p role="alert">{result.error || "Stripe has not confirmed this payment yet."}</p>
-          <Button onClick={retry}>Check again</Button>
-        </>
-      )}
-      <p>
-        <Link
-          href={result.requestId ? `/dashboard/requests/${result.requestId}` : "/dashboard/requests"}
-          className="underline"
-        >
-          {result.requestId ? "View request" : "My requests"}
-        </Link>
-      </p>
-    </div>
+    <StatusScreen
+      icon={CircleAlert}
+      title="Payment not confirmed"
+      message={result.error || "Stripe has not confirmed this payment yet."}
+    >
+      <Button onClick={retry}>Check again</Button>
+      {link}
+    </StatusScreen>
   );
 }
 
 export default function PaymentSuccessPage() {
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
-      <Suspense fallback={<Loading />}>
-        <PaymentResult />
-      </Suspense>
-    </main>
+    <Suspense fallback={<Loading />}>
+      <PaymentResult />
+    </Suspense>
   );
 }
