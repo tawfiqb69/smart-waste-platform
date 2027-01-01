@@ -103,7 +103,7 @@ export default function CategoryBrowser() {
               )}
 
               {category.pricePerKg != null && (
-                <p className="font-medium">৳{category.pricePerKg} per kg</p>
+                <p className="text-lg font-bold text-primary">৳{category.pricePerKg} per kg</p>
               )}
 
               {/* mt-auto keeps the buttons at the bottom of every card */}

@@ -1,3 +1,5 @@
+import PageHeader from "@/components/page-header";
+
 export const metadata = {
   title: "About Us | EcoCollect",
 };
@@ -19,17 +21,17 @@ const SECTIONS = [
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12">
-      <h1 className="mb-8 text-center text-3xl font-bold">About Us</h1>
+    <>
+      <PageHeader title="About Us" />
 
-      <div className="space-y-8">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
         {SECTIONS.map((section) => (
-          <section key={section.title}>
+          <section key={section.title} className="border-t-2 border-primary/30 pt-5">
             <h2 className="mb-2 text-xl font-semibold">{section.title}</h2>
             <p className="text-muted-foreground">{section.text}</p>
           </section>
         ))}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, House, Recycle } from "lucide-react";
 import HomeCategories from "@/components/home-categories";
+import PageHeader from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata = {
@@ -15,34 +16,39 @@ const SERVICES = [
 
 export default function ServicesPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-14 px-4 py-12">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold">Our Services</h1>
-        <p className="mt-2 text-muted-foreground">
-          Waste collection for homes and businesses.
-        </p>
-      </div>
+    <>
+      <PageHeader title="Our Services" text="Waste collection for homes and businesses." />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        {SERVICES.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="h-full rounded-xl border bg-card p-6 text-center">
-            <Icon className="mx-auto mb-4 size-10 text-emerald-600" />
-            <h2 className="mb-2 font-semibold">{title}</h2>
-            <p className="text-sm text-muted-foreground">{text}</p>
+      <div className="mx-auto w-full max-w-6xl space-y-16 px-4 py-12">
+        <div className="grid gap-6 md:grid-cols-3">
+          {SERVICES.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="h-full rounded-2xl border bg-card p-6">
+              <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-success/10 text-success">
+                <Icon className="size-6" />
+              </span>
+              <h2 className="mb-2 font-semibold">{title}</h2>
+              <p className="text-sm text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <h2 className="mb-8 text-2xl font-bold">What We Collect</h2>
+          <HomeCategories />
+        </div>
+
+        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <h2 className="text-xl font-bold">Ready to clear your waste?</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Choose your categories and a pickup date.
+            </p>
           </div>
-        ))}
+          <Link href="/dashboard/request-pickup" className={buttonVariants({ size: "lg" })}>
+            Request Pickup
+          </Link>
+        </div>
       </div>
-
-      <div>
-        <h2 className="mb-8 text-center text-2xl font-bold">What We Collect</h2>
-        <HomeCategories />
-      </div>
-
-      <div className="text-center">
-        <Link href="/dashboard/request-pickup" className={buttonVariants({ size: "lg" })}>
-          Request Pickup
-        </Link>
-      </div>
-    </div>
+    </>
   );
 }
