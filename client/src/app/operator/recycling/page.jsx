@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/pagination";
+import EmptyState from "@/components/empty-state";
+import { Skeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -34,27 +36,32 @@ export default function RecyclingPage() {
 
   return (
     <main className="space-y-4">
-      <h1 className="text-2xl font-semibold">Waste sorting and recycling</h1>
+      <div>
+        <h1 className="text-2xl font-bold">Waste sorting and recycling</h1>
+        <p className="text-sm text-muted-foreground">Paid requests waiting to be processed.</p>
+      </div>
 
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:flex-row"
         onSubmit={(event) => {
           event.preventDefault();
           setQuery({ ...query, page: 1, search: searchText });
         }}
       >
-        <Input
-          className="w-full sm:w-64"
-          placeholder="Request number or customer"
-          aria-label="Search by request number or customer name"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-        />
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
+        <div className="flex min-w-0 flex-1 gap-2">
+          <Input
+            className="min-w-0 flex-1"
+            placeholder="Request number or customer"
+            aria-label="Search by request number or customer name"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+          />
+          <Button type="submit" variant="outline">
+            Search
+          </Button>
+        </div>
         <select
-          className="rounded-md border bg-background px-2 py-1.5 text-sm"
+          className="select-field w-full sm:w-44"
           aria-label="Sort by pickup date"
           value={query.sort}
           onChange={(event) => setQuery({ ...query, page: 1, sort: event.target.value })}
@@ -65,25 +72,44 @@ export default function RecyclingPage() {
       </form>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-md bg-muted" />
+        <div className="grid gap-3 lg:grid-cols-2" role="status" aria-label="Loading requests">
+          {[1, 2, 3, 4].map((number) => (
+            <Skeleton key={number} className="h-44" />
+          ))}
+        </div>
       ) : result.error ? (
-        <p className="text-destructive" role="alert">{result.error}</p>
+        <p className="rounded-xl border bg-card p-4 text-destructive" role="alert">{result.error}</p>
       ) : result.items.length === 0 ? (
-        <p className="text-muted-foreground">No paid requests are waiting for recycling.</p>
+        <EmptyState title="Nothing to recycle" text="No paid requests are waiting for recycling." />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {result.items.map((request) => {
             const done = request.items.filter((i) => i.processingStatus === "PROCESSED").length;
 
             return (
-              <li key={request._id} className="space-y-1 rounded-md border p-4 text-sm break-words">
-                <p className="font-medium break-all">{request.requestNumber}</p>
-                <p>Customer: {request.customerId?.name || "Unknown"}</p>
-                <p>Waste: {request.items.map((item) => item.categoryName).join(", ")}</p>
-                <p>
-                  Processed: {done} of {request.items.length}
-                </p>
-                <Link href={`/operator/recycling/${request._id}`} className="inline-block underline">
+              <li key={request._id} className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-sm break-words">
+                <div>
+                  <p className="font-semibold break-all">{request.requestNumber}</p>
+                  <p className="text-muted-foreground">{request.customerId?.name || "Unknown"}</p>
+                </div>
+                <p>{request.items.map((item) => item.categoryName).join(", ")}</p>
+
+                <div className="space-y-1">
+                  <p className="text-muted-foreground">
+                    Processed: {done} of {request.items.length}
+                  </p>
+                  <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <div
+                      className="h-full bg-success"
+                      style={{ width: `${(done / request.items.length) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                <Link
+                  href={`/operator/recycling/${request._id}`}
+                  className="mt-auto inline-flex h-9 items-center justify-center rounded-lg border px-3 font-medium hover:bg-muted"
+                >
                   Record recycling
                 </Link>
               </li>

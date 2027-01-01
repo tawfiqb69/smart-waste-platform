@@ -3,11 +3,10 @@
 import { useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { recyclingSchema } from "@/lib/recycling-schema";
+import StatusBadge from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-const fieldClass = "w-full rounded-md border bg-background px-3 py-2 text-sm";
 
 // Form for one waste category.
 export default function RecyclingForm({ requestId, item, centers, readOnly, onSaved }) {
@@ -68,14 +67,14 @@ export default function RecyclingForm({ requestId, item, centers, readOnly, onSa
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-md border p-4">
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium">{item.categoryName}</h2>
-        <span className="rounded-full border px-2 py-0.5 text-xs">{item.processingStatus}</span>
+        <h2 className="font-semibold break-words">{item.categoryName}</h2>
+        <StatusBadge status={item.processingStatus} />
       </div>
       <p className="text-sm text-muted-foreground">Collected: {item.actualWeight} kg</p>
 
-      <fieldset disabled={readOnly || saving} className="space-y-3">
+      <fieldset disabled={readOnly || saving} className="min-w-0 space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor={`recyclable-${item._id}`}>Recyclable (kg)</Label>
@@ -105,7 +104,7 @@ export default function RecyclingForm({ requestId, item, centers, readOnly, onSa
           <Label htmlFor={`center-${item._id}`}>Recycling center (optional)</Label>
           <select
             id={`center-${item._id}`}
-            className={fieldClass}
+            className="select-field w-full"
             value={values.recyclingCenterId}
             onChange={(event) => change("recyclingCenterId", event.target.value)}
           >
@@ -125,7 +124,7 @@ export default function RecyclingForm({ requestId, item, centers, readOnly, onSa
           <Label htmlFor={`notes-${item._id}`}>Processing notes (optional)</Label>
           <textarea
             id={`notes-${item._id}`}
-            className={fieldClass}
+            className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
             rows={3}
             maxLength={500}
             value={values.processingNotes}
@@ -135,10 +134,10 @@ export default function RecyclingForm({ requestId, item, centers, readOnly, onSa
       </fieldset>
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-      {message && <p className="text-sm text-emerald-600" role="status">{message}</p>}
+      {message && <p className="text-sm text-success" role="status">{message}</p>}
 
       {!readOnly && (
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" className="w-full sm:w-auto" disabled={saving}>
           {saving ? "Saving..." : item.processingStatus === "PROCESSED" ? "Update" : "Save"}
         </Button>
       )}
