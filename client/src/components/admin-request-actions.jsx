@@ -57,10 +57,10 @@ export default function AdminRequestActions({ request, onChanged }) {
       {message && <p role="status">{message}</p>}
 
       {canChange && (
-        <div className="space-y-3 rounded-md border p-3">
+        <div className="space-y-3 rounded-xl border bg-card p-4">
           <div className="flex flex-wrap gap-2">
             <select
-              className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5"
+              className="select-field min-w-0 flex-1"
               aria-label="Operator"
               value={operatorId}
               onChange={(event) => setOperatorId(event.target.value)}

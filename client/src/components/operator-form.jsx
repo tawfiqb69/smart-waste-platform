@@ -86,7 +86,7 @@ export default function OperatorForm({ operator, onSaved }) {
 
       {operator && (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register("isActive")} /> Active
+          <input type="checkbox" className="size-4 accent-primary" {...register("isActive")} /> Active
         </label>
       )}
 

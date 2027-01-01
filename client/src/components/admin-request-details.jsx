@@ -9,7 +9,7 @@ import AdminRequestActions from "@/components/admin-request-actions";
 
 function Info({ label, children }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words">{children}</dd>
     </div>
@@ -34,9 +34,9 @@ export default function AdminRequestDetails({ requestId }) {
     return () => {
       ignore = true;
     };
-   }, [requestId, reloadCount]);
+  }, [requestId, reloadCount]);
 
-  if (!result) return <div className="h-48 animate-pulse rounded-md bg-muted" />;
+  if (!result) return <div className="h-48 animate-pulse rounded-xl bg-muted" role="status" aria-label="Loading request" />;
   if (result.error) {
     return <p className="text-destructive" role="alert">{result.error}</p>;
   }
@@ -47,17 +47,22 @@ export default function AdminRequestDetails({ requestId }) {
 
   return (
     <div className="min-w-0 space-y-4 text-sm">
-      <p className="font-semibold break-all">{request.requestNumber}</p>
+      <div className="space-y-2">
+        <p className="font-bold break-all">{request.requestNumber}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={request.status} />
+          <span className="text-muted-foreground">Payment:</span>
+          <StatusBadge status={request.paymentStatus} />
+        </div>
+      </div>
 
-      <dl className="grid gap-3 sm:grid-cols-2">
+      <dl className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
         <Info label="Customer">{customer?.name || "Unknown"}</Info>
         <Info label="Contact">
           {customer?.phone || "No phone"}
           <br />
-          {customer?.email}
+          <span className="break-all">{customer?.email}</span>
         </Info>
-        <Info label="Collection status"><StatusBadge status={request.status} /></Info>
-        <Info label="Payment status"><StatusBadge status={request.paymentStatus} /></Info>
         <Info label="Pickup address">
           {request.address}
           {request.areaId && `, ${request.areaId.name}, ${request.areaId.city}`}
@@ -82,7 +87,7 @@ export default function AdminRequestDetails({ requestId }) {
         )}
         {request.proofImage && (
           <Info label="Collection proof">
-            <a href={request.proofImage} target="_blank" rel="noreferrer" className="underline">
+            <a href={request.proofImage} target="_blank" rel="noreferrer" className="text-primary underline">
               View image
             </a>
           </Info>
@@ -90,11 +95,11 @@ export default function AdminRequestDetails({ requestId }) {
       </dl>
 
       <section className="space-y-2">
-        <h3 className="font-semibold">Waste and recycling</h3>
+        <h3 className="font-bold">Waste and recycling</h3>
         <RecyclingSummary request={request} />
         {request.items.map((item) => (
-          <div key={item._id} className="rounded-md border p-3 break-words">
-            <p className="font-medium">{item.categoryName}</p>
+          <div key={item._id} className="space-y-1 rounded-xl border bg-card p-4 break-words">
+            <p className="font-semibold">{item.categoryName}</p>
             <p>
               Estimated: {item.estimatedWeight} kg · Actual:{" "}
               {item.actualWeight != null ? `${item.actualWeight} kg` : "Not recorded"}
@@ -102,7 +107,7 @@ export default function AdminRequestDetails({ requestId }) {
             <p>Price: ৳{item.pricePerKg} per kg</p>
             {item.description && <p>{item.description}</p>}
             {item.image && (
-              <a href={item.image} target="_blank" rel="noreferrer" className="underline">
+              <a href={item.image} target="_blank" rel="noreferrer" className="text-primary underline">
                 View waste image
               </a>
             )}
@@ -121,12 +126,13 @@ export default function AdminRequestDetails({ requestId }) {
 
       <AdminRequestActions request={request} onChanged={() => setReloadCount((count) => count + 1)} />
 
-      <section className="space-y-1">
-        <h3 className="font-semibold">History</h3>
-        <ol className="space-y-1">
+      <section className="space-y-2">
+        <h3 className="font-bold">History</h3>
+        <ol className="ml-1 space-y-3 border-l pl-4">
           {request.statusHistory.map((step, index) => (
             <li key={index}>
-              {step.status.replaceAll("_", " ")} · {formatDate(step.at)}
+              <p className="font-medium">{step.status.replaceAll("_", " ")}</p>
+              <p className="text-muted-foreground">{formatDate(step.at)}</p>
             </li>
           ))}
         </ol>

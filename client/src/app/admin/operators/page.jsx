@@ -7,6 +7,9 @@ import OperatorForm from "@/components/operator-form";
 import OperatorDetails from "@/components/operator-details";
 import ConfirmDialog from "@/components/confirm-dialog";
 import Pagination from "@/components/pagination";
+import StatusBadge from "@/components/status-badge";
+import EmptyState from "@/components/empty-state";
+import { TableSkeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,8 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const selectClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
 
 export default function AdminOperatorsPage() {
   const [query, setQuery] = useState({ page: 1, search: "", status: "", sort: "newest" });
@@ -75,14 +76,17 @@ export default function AdminOperatorsPage() {
   return (
     <main className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Operators</h1>
+        <div>
+          <h1 className="text-2xl font-bold">Operators</h1>
+          <p className="text-sm text-muted-foreground">Create and manage pickup staff accounts.</p>
+        </div>
         <Button onClick={() => setFormFor("new")}>
           <Plus aria-hidden="true" /> Add operator
         </Button>
       </div>
 
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-2 rounded-xl border bg-card p-4"
         onSubmit={(event) => {
           event.preventDefault();
           updateQuery({ search: searchText });
@@ -99,7 +103,7 @@ export default function AdminOperatorsPage() {
           Search
         </Button>
         <select
-          className={selectClass}
+          className="select-field"
           aria-label="Filter by status"
           value={query.status}
           onChange={(event) => updateQuery({ status: event.target.value })}
@@ -109,7 +113,7 @@ export default function AdminOperatorsPage() {
           <option value="inactive">Inactive</option>
         </select>
         <select
-          className={selectClass}
+          className="select-field"
           aria-label="Sort by"
           value={query.sort}
           onChange={(event) => updateQuery({ sort: event.target.value })}
@@ -122,48 +126,53 @@ export default function AdminOperatorsPage() {
       {message && <p className="text-sm" role="status">{message}</p>}
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-md bg-muted" />
+        <TableSkeleton />
       ) : result.error ? (
         <p className="text-destructive" role="alert">{result.error}</p>
       ) : result.items.length === 0 ? (
-        <p className="text-muted-foreground">No operators found.</p>
+        <EmptyState title="No operators found" text="Add an operator, or change the search and filter." />
       ) : (
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className="border-b">
-            <tr>
-              <th className="py-2">Operator</th>
-              <th className="hidden w-24 py-2 sm:table-cell">Status</th>
-              <th className="w-32 py-2 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.items.map((operator) => (
-              <tr key={operator._id} className="border-b">
-                <td className="py-2 pr-2 break-words">
-                  <p className="font-medium">{operator.name}</p>
-                  <p className="text-muted-foreground">{operator.email}</p>
-                  <p className="sm:hidden">{operator.isActive ? "Active" : "Inactive"}</p>
-                </td>
-                <td className="hidden py-2 sm:table-cell">
-                  {operator.isActive ? "Active" : "Inactive"}
-                </td>
-                <td className="py-2">
-                  <div className="flex justify-end gap-1">
-                    <Button size="icon" variant="outline" aria-label={`View ${operator.name}`} onClick={() => setViewing(operator)}>
-                      <Eye />
-                    </Button>
-                    <Button size="icon" variant="outline" aria-label={`Edit ${operator.name}`} onClick={() => setFormFor(operator)}>
-                      <Pencil />
-                    </Button>
-                    <Button size="icon" variant="outline" aria-label={`Delete ${operator.name}`} onClick={() => setDeleting(operator)}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                </td>
+        <div className="table-card">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Operator</th>
+                <th className="hidden w-28 sm:table-cell">Status</th>
+                <th className="w-16 text-right sm:w-36">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {result.items.map((operator) => (
+                <tr key={operator._id}>
+                  <td className="break-words">
+                    <p className="font-medium">{operator.name}</p>
+                    <p className="break-all text-muted-foreground">{operator.email}</p>
+                    <div className="mt-1 sm:hidden">
+                      <StatusBadge status={operator.isActive ? "ACTIVE" : "INACTIVE"} />
+                    </div>
+                  </td>
+                  <td className="hidden sm:table-cell">
+                    <StatusBadge status={operator.isActive ? "ACTIVE" : "INACTIVE"} />
+                  </td>
+                  <td>
+                    {/* Buttons are stacked on phones to save width */}
+                    <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
+                      <Button size="icon" variant="outline" aria-label={`View ${operator.name}`} onClick={() => setViewing(operator)}>
+                        <Eye />
+                      </Button>
+                      <Button size="icon" variant="outline" aria-label={`Edit ${operator.name}`} onClick={() => setFormFor(operator)}>
+                        <Pencil />
+                      </Button>
+                      <Button size="icon" variant="outline" aria-label={`Delete ${operator.name}`} onClick={() => setDeleting(operator)}>
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {result?.meta && (
@@ -176,7 +185,7 @@ export default function AdminOperatorsPage() {
       )}
 
       <Dialog open={formFor !== null} onOpenChange={(open) => !open && setFormFor(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{formFor === "new" ? "Add operator" : "Edit operator"}</DialogTitle>
             <DialogDescription>Inactive operators cannot use their dashboard.</DialogDescription>
