@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import CategoryForm from "@/components/category-form";
+import ConfirmDialog from "@/components/confirm-dialog";
+import Pagination from "@/components/pagination";
+import StatusBadge from "@/components/status-badge";
+import EmptyState from "@/components/empty-state";
+import { TableSkeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,18 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-
-const selectClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
 
 export default function AdminCategoriesPage() {
   const [query, setQuery] = useState({ page: 1, search: "", status: "", sort: "newest" });
@@ -82,19 +75,20 @@ export default function AdminCategoriesPage() {
     setDeleting(null);
   }
 
-  const meta = result?.meta;
-
   return (
     <main className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Waste categories</h1>
+        <div>
+          <h1 className="text-2xl font-bold">Waste categories</h1>
+          <p className="text-sm text-muted-foreground">Manage waste types and their price per kg.</p>
+        </div>
         <Button onClick={() => setFormFor("new")}>
           <Plus aria-hidden="true" /> Add category
         </Button>
       </div>
 
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-2 rounded-xl border bg-card p-4"
         onSubmit={(event) => {
           event.preventDefault();
           updateQuery({ search: searchText });
@@ -111,7 +105,7 @@ export default function AdminCategoriesPage() {
           Search
         </Button>
         <select
-          className={selectClass}
+          className="select-field"
           aria-label="Filter by status"
           value={query.status}
           onChange={(event) => updateQuery({ status: event.target.value })}
@@ -121,7 +115,7 @@ export default function AdminCategoriesPage() {
           <option value="inactive">Inactive</option>
         </select>
         <select
-          className={selectClass}
+          className="select-field"
           aria-label="Sort by"
           value={query.sort}
           onChange={(event) => updateQuery({ sort: event.target.value })}
@@ -135,79 +129,68 @@ export default function AdminCategoriesPage() {
       {message && <p className="text-sm" role="status">{message}</p>}
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-md bg-muted" />
+        <TableSkeleton />
       ) : result.error ? (
         <p className="text-destructive" role="alert">{result.error}</p>
       ) : result.items.length === 0 ? (
-        <p className="text-muted-foreground">No categories found.</p>
+        <EmptyState title="No categories found" text="Add a category, or change the search and filter." />
       ) : (
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className="border-b">
-            <tr>
-              <th className="py-2">Category</th>
-              <th className="hidden w-24 py-2 sm:table-cell">Status</th>
-              <th className="w-32 py-2 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.items.map((category) => (
-              <tr key={category._id} className="border-b">
-                <td className="py-2">
-                  <div className="flex items-center gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={category.image}
-                      alt=""
-                      className="size-12 shrink-0 rounded-md object-cover"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{category.name}</p>
-                      <p className="text-muted-foreground">৳{category.pricePerKg}/kg</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="hidden py-2 sm:table-cell">
-                  {category.isActive ? "Active" : "Inactive"}
-                </td>
-                <td className="py-2">
-                  <div className="flex justify-end gap-1">
-                    <Button size="icon" variant="outline" aria-label={`View ${category.name}`} onClick={() => setViewing(category)}>
-                      <Eye />
-                    </Button>
-                    <Button size="icon" variant="outline" aria-label={`Edit ${category.name}`} onClick={() => setFormFor(category)}>
-                      <Pencil />
-                    </Button>
-                    <Button size="icon" variant="outline" aria-label={`Delete ${category.name}`} onClick={() => setDeleting(category)}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                </td>
+        <div className="table-card">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th className="hidden w-28 sm:table-cell">Status</th>
+                <th className="w-16 text-right sm:w-36">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {result.items.map((category) => (
+                <tr key={category._id}>
+                  <td>
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={category.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                      <div className="min-w-0 break-words">
+                        <p className="font-medium">{category.name}</p>
+                        <p className="text-muted-foreground">৳{category.pricePerKg}/kg</p>
+                        <div className="mt-1 sm:hidden">
+                          <StatusBadge status={category.isActive ? "ACTIVE" : "INACTIVE"} />
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="hidden sm:table-cell">
+                    <StatusBadge status={category.isActive ? "ACTIVE" : "INACTIVE"} />
+                  </td>
+                  <td>
+                    {/* Buttons are stacked on phones to save width */}
+                    <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
+                      <Button size="icon" variant="outline" aria-label={`View ${category.name}`} onClick={() => setViewing(category)}>
+                        <Eye />
+                      </Button>
+                      <Button size="icon" variant="outline" aria-label={`Edit ${category.name}`} onClick={() => setFormFor(category)}>
+                        <Pencil />
+                      </Button>
+                      <Button size="icon" variant="outline" aria-label={`Delete ${category.name}`} onClick={() => setDeleting(category)}>
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
-      {meta && (
-        <div className="flex items-center justify-end gap-2 text-sm">
-          <Button
-            variant="outline"
-            disabled={isLoading || meta.page <= 1}
-            onClick={() => setQuery({ ...query, page: meta.page - 1 })}
-          >
-            Previous
-          </Button>
-          <span>
-            Page {meta.page} of {meta.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            disabled={isLoading || meta.page >= meta.totalPages}
-            onClick={() => setQuery({ ...query, page: meta.page + 1 })}
-          >
-            Next
-          </Button>
-        </div>
+      {result?.meta && (
+        <Pagination
+          page={result.meta.page}
+          totalPages={result.meta.totalPages}
+          disabled={isLoading}
+          onChange={(page) => setQuery({ ...query, page })}
+        />
       )}
 
       <Dialog open={formFor !== null} onOpenChange={(open) => !open && setFormFor(null)}>
@@ -235,33 +218,30 @@ export default function AdminCategoriesPage() {
             <DialogDescription>{viewing?.description}</DialogDescription>
           </DialogHeader>
           {viewing && (
-            <div className="space-y-2 text-sm">
+            <div className="space-y-3 text-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={viewing.image} alt={viewing.name} className="h-48 w-full rounded-md object-cover" />
-              <p>Price: ৳{viewing.pricePerKg} per kg</p>
-              <p>Status: {viewing.isActive ? "Active" : "Inactive"}</p>
-              <p>Examples: {viewing.acceptedExamples.join(", ") || "None"}</p>
+              <img src={viewing.image} alt={viewing.name} className="h-48 w-full rounded-xl object-cover" />
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-lg font-bold">৳{viewing.pricePerKg} per kg</p>
+                <StatusBadge status={viewing.isActive ? "ACTIVE" : "INACTIVE"} />
+              </div>
+              <p className="break-words">
+                <span className="text-muted-foreground">Accepted examples: </span>
+                {viewing.acceptedExamples.join(", ") || "None"}
+              </p>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              A category used in any request is deactivated instead of deleted.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={isDeleting} onClick={handleDelete}>
-              {isDeleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.name}?`}
+        description="A category used in any request is deactivated instead of deleted."
+        isBusy={isDeleting}
+        onCancel={() => setDeleting(null)}
+        onConfirm={handleDelete}
+      />
     </main>
   );
 }

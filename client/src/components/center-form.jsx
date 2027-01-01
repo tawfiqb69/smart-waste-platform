@@ -63,7 +63,7 @@ export default function CenterForm({ center, onSaved }) {
       ))}
 
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...register("isActive")} /> Active
+                <input type="checkbox" className="size-4 accent-primary" {...register("isActive")} /> Active
       </label>
 
       {errors.root && (

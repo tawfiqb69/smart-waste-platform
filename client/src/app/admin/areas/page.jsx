@@ -76,14 +76,17 @@ export default function AdminAreasPage() {
   return (
     <main className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Collection areas</h1>
+        <div>
+          <h1 className="text-2xl font-bold">Collection areas</h1>
+          <p className="text-sm text-muted-foreground">Places where customers can request pickup.</p>
+        </div>
         <Button onClick={() => setFormFor("new")}>
           <Plus aria-hidden="true" /> Add area
         </Button>
       </div>
 
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-2 rounded-xl border bg-card p-4"
         onSubmit={(event) => {
           event.preventDefault();
           updateQuery({ search: searchText });
