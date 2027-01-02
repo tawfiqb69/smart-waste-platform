@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { env } from "./config/env.js";
+import { connectDB } from "./config/db.js";
 import userRoutes from "./routes/userRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
@@ -31,6 +32,12 @@ app.get("/", (req, res) => {
 
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "OK" });
+});
+
+// Connect to MongoDB before any API route runs (needed on Vercel).
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
 });
 
 app.use("/api/users", userRoutes);
